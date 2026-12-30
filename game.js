@@ -271,6 +271,7 @@ function done(tiles,swap){
  advance(g,tiles,swap);sel=null;render()
  if(g.end)results();else think()
 }
+const opponentDelayMs=15000
 function think(){
  if(!g.turn||g.end||busy)return
  busy=true
@@ -289,7 +290,7 @@ function think(){
  const lead=g.scores[g.turn]-Math.max(...g.scores.filter((s,i)=>i!==g.turn))
  bot.postMessage({grid:g.grid,hand:g.others[g.turn-1],options:{style,level:levels[style],bag:g.pile.length,players:g.scores.length,lead}})
  }catch{fail()}
- },460)
+ },opponentDelayMs)
 }
 function pass(){
  if(blocked())return

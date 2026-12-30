@@ -76,12 +76,36 @@ async function reviewTransfer(file){
   })
  }catch{if($('transferError'))$('transferError').textContent='Choose a valid Tile Club JSON backup. No changes made.'}
 }
+const release=121
 let registration,installPrompt,reloading=false
+async function liveRelease(){
+   const response=await fetch('index.html?check='+Date.now(),{cache:'no-store'})
+   if(!response.ok)throw Error()
+   const build=Number((await response.text()).match(/install[.]js[?]v=(\d+)/)?.[1])
+   if(!build)throw Error()
+   return build
+}
+// Only reopen a saved, idle board during launch or a return to the app.
+let interaction=0,checking=false
+async function autoUpdate(){
+ if(checking||document.hidden||navigator.onLine===false)return
+ checking=true
+ const before=interaction
+ try{
+  const build=await liveRelease()
+  if(build<=release||document.hidden||before!==interaction||document.getElementById('launch'))return
+  if(busy||drag||sel!=null||modal.open||Object.keys(g.draft).length)return
+  if(localStorage.getItem(slot)!==JSON.stringify(g)||localStorage.getItem('clubSlot')!==slot)return
+  // A stale server response must never cause a reload loop.
+  if(Number(new URL(location.href).searchParams.get('v'))>=build)return
+  location.replace('index.html?v='+build)
+ }catch{}finally{checking=false}
+}
 function refreshOffline(){
  const status=document.getElementById('offlineState')
  if(!status)return
  const active=registration?.active?.state==='activated'
- status.textContent=registration?.waiting?'An update is ready. Your game is saved between turns.':active?'Ready offline on this device.':registration?.installing?'Downloading the board, dictionary and opponents…':'Offline copy unavailable. Reconnect and check again.'
+ status.textContent=registration?.waiting?'An update is ready. Your game is saved between turns.':active?'Automatic updates are enabled. Ready offline.':registration?.installing?'Downloading the board, dictionary and opponents…':'Automatic updates are enabled. Offline play is unavailable.'
  $('updateApp').textContent=registration?.waiting?'Apply update and reopen':'Check for updates'
 }
 async function prepareOffline(){
@@ -95,7 +119,7 @@ async function prepareOffline(){
 }
 function appPanel(){
  const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone
- show('The Tile Club','<p>Walnut · Version 1.2</p><div id=offlineState role=status></div><button class=wide id=updateApp></button>'+
+ show('The Tile Club','<p>Walnut · Version 1.2.1 · 15 seconds per opponent</p><div id=offlineState role=status></div><button class=wide id=updateApp></button>'+
  (installed?'':installPrompt?'<button id=installNow class="primary wide">Install app</button>':'<p>On iPhone or iPad, open this page in Safari, tap Share, then Add to Home Screen. Open the app once while online.</p>')+
  '<h3>Move your games</h3><p>Save your scorebook, boards, racks, draft tiles and settings. Restore the file inside the installed app. Import your private dictionary separately.</p>'+
  '<button class="primary wide" id=fullExport>Save full backup</button><button class=wide id=fullImport>Restore backup</button><input hidden type=file id=transferFile accept=".json,application/json"><p id=transferError role=status></p>')
@@ -104,21 +128,45 @@ function appPanel(){
  $('fullImport').onclick=()=>$('transferFile').click()
  $('transferFile').onchange=e=>reviewTransfer(e.target.files[0])
  if($('installNow'))$('installNow').onclick=async()=>{await installPrompt.prompt();installPrompt=null;appPanel()}
- $('updateApp').onclick=async()=>{
-  if(registration?.waiting){
-   persist();reloading=true;registration.waiting.postMessage('activate');return
+ const button=$('updateApp'),status=$('offlineState')
+ let available=0
+ button.onclick=async()=>{
+  if(available||registration?.waiting){
+   try{
+    persist()
+    if(localStorage.getItem(slot)!==JSON.stringify(g))throw Error()
+   }catch{status.textContent='Could not save this game. Back up before reopening.';return}
+   if(available){location.assign('index.html?v='+available);return}
+   reloading=true;registration.waiting.postMessage('activate');return
   }
+  button.disabled=true
+  status.textContent='Checking the live game…'
   try{
-   if(!registration)await prepareOffline()
-   await registration.update();refreshOffline()
-   if(!registration.installing&&!registration.waiting&&$('offlineState'))$('offlineState').textContent+=' No new version found.'
-  }catch{if($('offlineState'))$('offlineState').textContent='Could not check for updates. Try again online.'}
+   const build=await liveRelease()
+   if(build>release){
+    available=build
+    status.textContent='A newer version is available.'
+    button.textContent='Apply update and reopen'
+   }else{
+    refreshOffline()
+    if(!registration?.waiting)status.textContent='You have the latest version. Computer players wait 15 seconds.'
+   }
+  }catch{
+   try{
+    if(registration)await registration.update()
+    if(registration?.waiting||registration?.installing){refreshOffline();return}
+   }catch{}
+   status.textContent='Could not reach the live game. Check your connection or sign in again.'
+  }finally{button.disabled=false}
  }
  bookButton('Back to settings',()=>$('settings').onclick())
 }
 if(typeof window!=='undefined'){
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e})
  navigator.serviceWorker?.addEventListener('controllerchange',()=>{if(reloading)location.reload()})
+ for(const type of ['pointerdown','keydown'])window.addEventListener(type,()=>interaction++,true)
  window.addEventListener('load',prepareOffline)
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoUpdate()})
+ window.addEventListener('pageshow',e=>{if(e.persisted)autoUpdate()})
  setTimeout(()=>{const el=document.getElementById('launch');if(el){el.innerHTML='<strong>Still loading</strong><button class=wide>Reload The Tile Club</button>';el.lastChild.onclick=()=>location.reload()}},12000)
 }

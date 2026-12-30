@@ -4,21 +4,24 @@ const root=path.resolve(__dirname,'..'),scope='https://example.test/the-tile-clu
 const cachesMap=new Map([[prefix+'1.1.0',new Map()],['unrelated',new Map()]])
 const caches={open:async name=>{if(!cachesMap.has(name))cachesMap.set(name,new Map());const c=cachesMap.get(name);return {put:async(k,v)=>c.set(k,v),match:async k=>c.get(k)}},keys:async()=>[...cachesMap.keys()],delete:async n=>cachesMap.delete(n)}
 const handlers={}, self={registration:{scope},addEventListener:(k,fn)=>handlers[k]=fn,clients:{claim:async()=>{}},skipWaiting:async()=>{}}
-let online=true
-const ctx=vm.createContext({self,caches,URL,fetch:async (url)=>{assert(online,'unexpected network request while offline');const f=path.join(root,new URL(url).pathname.slice('/the-tile-club/'.length));const b=fs.readFileSync(f);return {ok:true,redirected:false,headers:{get:()=>f.endsWith('.html')?'text/html':'application/octet-stream'},bytes:b}},console})
+let online=true,activated=false
+self.skipWaiting=async()=>{activated=true}
+const ctx=vm.createContext({self,caches,URL,AbortController,setTimeout,clearTimeout,fetch:async (url)=>{assert(online,'unexpected network request while offline');if(url.mode==='navigate')return new Response('install.js?v=999');const f=path.join(root,new URL(url).pathname.slice('/the-tile-club/'.length));const b=fs.readFileSync(f);return {ok:true,redirected:false,headers:{get:()=>f.endsWith('.html')?'text/html':'application/octet-stream'},clone:()=>new Response(b),bytes:b}},console})
 vm.runInContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),ctx)
 const fire=async (name,event={})=>{let promise;handlers[name]({...event,waitUntil:p=>promise=p,respondWith:p=>promise=p});return await promise}
 ;(async()=>{
  await fire('install')
+ assert(activated)
  assert(cachesMap.has(prefix+'1.1.0'),'old cache must survive until activation')
- const current=cachesMap.get(prefix+'1.2.0')
- for(const f of ['engine/wolges_wasm.js','engine/wolges_wasm_bg.wasm','engine/club.kwg','bot.js','words.js','rules.js','dictionary.js','install.js','game.js'])assert(current.has(scope+f+'?v=120'),f)
+ const current=cachesMap.get(prefix+'1.2.1')
+ for(const f of ['engine/wolges_wasm.js','engine/wolges_wasm_bg.wasm','engine/club.kwg','bot.js','words.js','rules.js','dictionary.js','install.js','game.js'])assert(current.has(scope+f+'?v=121'),f)
  assert(current.has(scope+'index.html'))
  await fire('activate')
- assert.deepEqual([...cachesMap.keys()].sort(),[prefix+'1.2.0','unrelated'].sort())
+ assert.deepEqual([...cachesMap.keys()].sort(),[prefix+'1.2.1','unrelated'].sort())
+ assert.equal(await (await fire('fetch',{request:{method:'GET',mode:'navigate',url:scope}})).text(),'install.js?v=999')
  online=false
- for(const f of ['engine/wolges_wasm.js','engine/wolges_wasm_bg.wasm','engine/club.kwg','bot.js','game.js'])assert((await fire('fetch',{request:{method:'GET',mode:'cors',url:scope+f+'?v=120'}})).bytes.length>0)
- assert((await fire('fetch',{request:{method:'GET',mode:'navigate',url:scope}})).bytes.toString().includes('v=120'))
+ for(const f of ['engine/wolges_wasm.js','engine/wolges_wasm_bg.wasm','engine/club.kwg','bot.js','game.js'])assert((await fire('fetch',{request:{method:'GET',mode:'cors',url:scope+f+'?v=121'}})).bytes.length>0)
+ assert((await fire('fetch',{request:{method:'GET',mode:'navigate',url:scope}})).bytes.toString().includes('v=121'))
  const context=vm.createContext({validateBackup:()=>{},decodeGame:()=>true,console})
  vm.runInContext(fs.readFileSync(path.join(root,'install.js'),'utf8'),context)
  for(const levels of [[0,-2,-1,2],[0,-.5,0,1]]){
