@@ -91,7 +91,7 @@ async function changeList(data){
  }
 }
 function newSearchWorker(){
- const worker=new Worker('bot.js?v=110')
+ const worker=new Worker('bot.js?v=120')
  if(privateList?.active)worker.postMessage({wordList:privateList.words})
  return worker
 }
@@ -99,7 +99,7 @@ async function bootClub(){
  try{selectWords(await dictionaryStorage())}
  catch{listWarning='Could not load local words. Club English is active.'}
  const script=document.createElement('script')
- script.src='game.js?v=110'
+ script.src='game.js?v=120'
  script.onload=()=>{document.getElementById('launch')?.remove();if(listWarning)listPanel()}
  script.onerror=()=>{document.body.textContent='Could not load The Tile Club. Reload to retry.'}
  document.body.append(script)

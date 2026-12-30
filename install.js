@@ -11,7 +11,7 @@ function validateTransfer(data){
  if(data.version===1){validateBackup(data);return data}
  if(data.version!==2||!tables.includes(data.slot)||!data.games?.[data.slot]||
  !['Light','Dark','System'].includes(data.mode)||!Array.isArray(data.levels)||data.levels.length!==4||
- !data.levels.every(n=>[-2,-1,0,1,2].includes(n)))throw Error()
+ !data.levels.every(n=>[-2,-1,-0.5,0,1,2].includes(n)))throw Error()
  validateBackup({version:1,matches:data.matches})
  for(const [k,s] of Object.entries(data.games)){
   if(!tables.includes(k)||!decodeGame(JSON.stringify(s),k)||typeof s.last!=='string'||typeof s.draft!=='object'||
@@ -95,7 +95,7 @@ async function prepareOffline(){
 }
 function appPanel(){
  const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone
- show('The Tile Club','<p>Walnut · Version 1.1</p><div id=offlineState role=status></div><button class=wide id=updateApp></button>'+
+ show('The Tile Club','<p>Walnut · Version 1.2</p><div id=offlineState role=status></div><button class=wide id=updateApp></button>'+
  (installed?'':installPrompt?'<button id=installNow class="primary wide">Install app</button>':'<p>On iPhone or iPad, open this page in Safari, tap Share, then Add to Home Screen. Open the app once while online.</p>')+
  '<h3>Move your games</h3><p>Save your scorebook, boards, racks, draft tiles and settings. Restore the file inside the installed app. Import your private dictionary separately.</p>'+
  '<button class="primary wide" id=fullExport>Save full backup</button><button class=wide id=fullImport>Restore backup</button><input hidden type=file id=transferFile accept=".json,application/json"><p id=transferError role=status></p>')

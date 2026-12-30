@@ -200,19 +200,19 @@ function openGame(k,data){
  clearTimeout(timer);bot?.terminate();bot=null;busy=false;sel=null;slot=k;save('clubSlot',k);g=data
  focusCell=g.mark?.[0]??112;board.classList.remove('big');$('zoom').setAttribute?.('aria-label','Zoom board');$('zoom').textContent='1×';render();think()
 }
-const skillNames=['Beginner','Casual','Competitive','Advanced','Expert']
+const skillOptions=[[-2,'Beginner'],[-1,'Casual'],[-0.5,'Balanced'],[0,'Competitive'],[1,'Advanced'],[2,'Expert']]
 const tendencies=['','Looks for longer words and keeps flexible letters.','Guards premium squares, especially when ahead.','Chases big scores and multiple crosswords.']
 let levels
 try{levels=JSON.parse(read('clubLevels11'))}catch{}
-if(!Array.isArray(levels)||levels.length!==4||!levels.every(n=>[-2,-1,0,1,2].includes(n)))levels=[0,-1,-1,-1]
+if(!Array.isArray(levels)||levels.length!==4||!levels.every(n=>[-2,-1,-0.5,0,1,2].includes(n)))levels=[0,-0.5,-0.5,-0.5]
 function opponents(n=0){
  const choose=n===2||n===3
  const label=n===2?'Choose a rival':n===3?'Choose two rivals':n===4?'Classic table':'Opponent settings'
  show(label,'<p>'+(n?'Set the strength of each rival.':'Changes apply from the next computer turn across all tables.')+'</p>'+
  people.slice(1).map((name,i)=>{
  const id=i+1
- return '<section class="rival"><span class="portrait face" style="--x:'+ [22.96,32.5,42][i]+'%"></span><label><strong>'+(choose?'<input type="'+(n===2?'radio':'checkbox')+'" name="seat" value="'+id+'" '+(id<n?'checked':'')+'>':'')+name+'</strong><small>'+tendencies[id]+'</small></label><select aria-label="'+name+' difficulty">'+skillNames.map((text,index)=>{const k=index-2;return '<option value="'+k+'" '+(levels[id]===k?'selected':'')+'>'+text+'</option>'}).join('')+'</select></section>'
- }).join('')+'<small>Beginner prefers short, simple plays. Casual considers a wider range. Competitive targets points, Advanced plans ahead and Expert tests replies. Everyone draws from the same shuffled bag.</small>')
+ return '<section class="rival"><span class="portrait face" style="--x:'+ [22.96,32.5,42][i]+'%"></span><label><strong>'+(choose?'<input type="'+(n===2?'radio':'checkbox')+'" name="seat" value="'+id+'" '+(id<n?'checked':'')+'>':'')+name+'</strong><small>'+tendencies[id]+'</small></label><select aria-label="'+name+' difficulty">'+skillOptions.map(([k,text])=>{return '<option value="'+k+'" '+(levels[id]===k?'selected':'')+'>'+text+'</option>'}).join('')+'</select></section>'
+ }).join('')+'<small>Beginner prefers short, simple plays. Casual considers a wider range. Balanced plays strong but beatable moves. Competitive targets points, Advanced plans ahead and Expert tests replies. Everyone draws from the same shuffled bag.</small>')
  const picked=()=>choose?[...modal.querySelectorAll('input:checked')].map(el=>+el.value):[1,2,3]
  action(n?'Start game':'Save settings',()=>{
  levels=[0,...Array.from(modal.querySelectorAll('select'),el=>+el.value)]
