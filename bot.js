@@ -1,4 +1,4 @@
-importScripts('words.js?v=100','rules.js?v=100')
+importScripts('words.js?v=110','rules.js?v=110')
 let root
 function prepareTrie(){
  root=Object.create(null)
@@ -48,7 +48,13 @@ function search(grid,hand,opts={}){
  if(!root)prepareTrie()
  let {level=0,style=1,bag=60,lead=0,players=2,reply=false,deadline=Infinity}=opts
  const shortlist=[],raw=opts.review||reply
- const late=!bag&&players===2&&!raw
+ const relaxed=!raw&&level<0
+ const beginner=level===-2
+ const late=!bag&&players===2&&!raw&&!relaxed
+ // Weighted sampling keeps the choice varied and favours simpler plays.
+ // Only the worker's own letters and board enter the search.
+ const aim=beginner?9:15
+ const temperature=beginner?3:4
  const pool=late?unseenTiles(grid,hand):null
  const limit=late?9:3
  const weights=[0,1.04,.82,.53]
@@ -81,7 +87,13 @@ function search(grid,hand,opts={}){
  const used=count
  const points=total*mult+extra+(used===7?50:0)
  let value=points
- if(!raw){
+ if(relaxed){
+  const distance=Math.abs(points-aim)
+  const complexity=Math.max(0,used-(beginner?3:4))*2+hooks*(beginner?3:1)
+  const preference=style===1?used*.6:style===3?hooks*.7:0
+  const noise=-Math.log(-Math.log(Math.max(1e-12,Math.random())))
+  value=temperature*noise-distance-complexity+preference
+ }else if(!raw){
   const rack=hand.filter((_,k)=>!(mask&(1<<k)))
   if(!bag){
    value+=rack.length?-sum(rack)*(level?1.4:.6):late?2*sum(pool):30

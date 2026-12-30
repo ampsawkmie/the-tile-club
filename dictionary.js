@@ -41,6 +41,7 @@ function listName(){return privateList?.active?'Imported · '+privateList.name:'
 function listPanel(message=''){
  const local=privateList,custom=local?.active
  show('Dictionary','<small>ACTIVE LIST</small><h3>'+clean(listName())+'</h3><p>'+dictionary.size.toLocaleString()+' words · All tables</p>'+
+ (!custom?'<p class=fine>Club English uses stricter short-word rules. CH and common abbreviations such as MPH are excluded.</p>':'')+
  '<p>Changes apply to future turns, practice and match reviews. Existing scores and tiles stay in place.</p>'+
  '<p class=fine>Use a list you have permission to use. Choose a UTF-8 text file with one word per line, 2–15 letters A–Z. The app cannot verify an official edition.</p>'+
  '<input id=wordFile type=file accept=".txt,text/plain" hidden><button class="primary wide" id=pickWords>Choose word list</button>'+
@@ -90,7 +91,7 @@ async function changeList(data){
  }
 }
 function newSearchWorker(){
- const worker=new Worker('bot.js?v=100')
+ const worker=new Worker('bot.js?v=110')
  if(privateList?.active)worker.postMessage({wordList:privateList.words})
  return worker
 }
@@ -98,7 +99,7 @@ async function bootClub(){
  try{selectWords(await dictionaryStorage())}
  catch{listWarning='Could not load local words. Club English is active.'}
  const script=document.createElement('script')
- script.src='game.js?v=100'
+ script.src='game.js?v=110'
  script.onload=()=>{document.getElementById('launch')?.remove();if(listWarning)listPanel()}
  script.onerror=()=>{document.body.textContent='Could not load The Tile Club. Reload to retry.'}
  document.body.append(script)

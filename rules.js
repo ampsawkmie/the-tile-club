@@ -1,3 +1,9 @@
+// Apply house exclusions before either the UI or the search worker builds
+// its word index. A private import replaces this set, preserving that file.
+if(typeof dictionary!=='undefined'){
+ const excluded='CH DI EA EE FO GU IO JA KO KY NY OB OO OU PO UG UR YU ZO ABB ABL ABR ACC ADJ ADV AGR ALG ALK AMT ANN ARR ATT AUD AUG AUX AVG AVN BBL BDL BDRM BKG BLDG BLK BLVD BPM BTL BXS CHG CHM CHS CML CPD CPL CSC CSCH CTN CTR CWT CYL DBL DEG DEP DIR DKL DLR DOZ DPI DPT DWT ENC ENL ETC EXC EXP EXR EXT FLD FLT FRT FTP FTPS FWD FWY GDS GLT GOV GTD HDQRS HGT HHD HWY IGN III INC IND INT ISL JCT KPH LBW LII LIQ LIX LOQ LTD LVI LXI MFD MFG MFR MFRS MGR MKT MPG MPH MTG OBJ OCT OPP PCT PHR PKG PKT PPD PPM PPR PSF PTG PTS PVT PWT QTO QTY RCD RCPT RPM RPS RPT RTE SCH SCI SCR SEQ SGD SHPT SHR SHTG SLD SOC SPP SQQ SSH STD STG STR SYM SYN TBSP TNPK TSP TWP TYP UHF USU VHF VII VLF WHF WMK WPM XCI XII XIV XIX XVI XXI XXV XXX XXXV'
+ for(const word of excluded.split(' '))dictionary.delete(word)
+}
 const colors=['#f6abb4','#135598','#93d8ec','#aa293d'],labels=['Double word','Triple letter','Double letter','Triple word'],codes=['DW','TL','DL','TW'],bonus={}
 // Reflect the upper octant across both axes and the main diagonal.
 const seeds=[
