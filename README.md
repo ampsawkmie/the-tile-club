@@ -1,6 +1,10 @@
 # The Tile Club
 A local-first word-board game for two, three or four players. GitHub Pages hosts the static app; matches and private dictionaries stay on the device.
 
+## 1.4.0
+- Tap the club title to go home. View total points, best score, match history, league standings and saved tables. Practice is excluded from match statistics.
+- At the end of a game, choose Next game to change the format or rivals, Rematch to keep the lineup, or Exit to home. Game options reopens these choices from the finished board.
+
 ## 1.3.0
 - Choose one, two or three of six rivals for a new game. Mira builds her rack, Hugo targets premiums and Nell prefers compact plays. Difficulty is saved separately for each player.
 - Under Settings → Dictionary, switch between Club English, ENABLE and a private import. Club English remains the default. ENABLE and imports use the local search trie for both play and review.

@@ -28,6 +28,20 @@ vm.runInContext(`
   const entry=record(g)
   validateBackup({version:1,matches:[entry]})
   assert.equal(stats([entry]).length,count)
+  g.turn=0
+  g.scores[0]=100
+  g.dry=count*2-1
+  done({})
+  assert(g.end)
+  assert.equal($('play').textContent,'Game options')
+  home()
+  assert.equal($('game').hidden,true)
+  assert.equal(collect().length,count-1)
+  assert($('summary').innerHTML.includes('Your points'))
+  $('points').onclick()
+  assert(modal.innerHTML.includes('Points scored'))
+  assert(modal.innerHTML.includes('>'+stats(collect()).find(p=>p.name==='AS').sum+'</strong>'))
+  menu()
  }
 `,ctx)
 async function test(){

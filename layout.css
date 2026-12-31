@@ -146,3 +146,15 @@ button:active:not(:disabled,.square,.slot){filter:brightness(.88)}
 #launch small{font:12px system-ui;letter-spacing:4px;color:#dbb66c}
 #launch img{border-radius:22%}
 #offlineState{font:14px/1.5 system-ui;padding:12px;border:1px solid var(--edge);border-radius:10px}
+
+#game[hidden],#home[hidden]{display:none}
+#home{width:min(94%,410px);margin:auto;padding:clamp(16px,4svh,32px) 22px;text-align:center;background:var(--panel);border:1px solid var(--edge);border-radius:20px;box-shadow:0 14px 50px #1a10094a}
+body:has(#home:not([hidden])){display:grid;place-items:center;padding:12px 0}
+#home img{border-radius:22%;margin-bottom:8px}
+#home .metrics{margin:20px 0 8px;border-bottom:1px solid var(--edge)}
+#home h3{color:var(--gold);margin:24px 0 0}
+#home .row{margin-bottom:0;gap:8px}
+#preferences{margin-top:10px;min-height:44px;color:var(--muted)}
+#goHome{font:inherit;width:auto;letter-spacing:inherit;text-shadow:inherit}
+#log:not(:first-child){margin-top:12px}
+.wide small{display:block;font:13px system-ui;margin-top:4px}

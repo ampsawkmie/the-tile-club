@@ -97,22 +97,22 @@ function replay(r,back){
  bookButton('Back to scorecard',()=>card(r,back))
 }
 function profile(p){
- const items=[['Games',p.games],['Outright wins',p.wins],['Shared firsts',p.ties],['Win rate',(100*p.wins/p.games).toFixed(1)+'%'],['Average score',(p.sum/p.games).toFixed(1)],['Best score',p.best],['Mean finish',(p.rank/p.games).toFixed(2)],['Bingos',p.bingos],['Points per turn',(p.raw/Math.max(1,p.count)).toFixed(1)]]
+ const items=[['Points scored',p.sum.toLocaleString()],['Games',p.games],['Outright wins',p.wins],['Shared firsts',p.ties],['Win rate',(100*p.wins/p.games).toFixed(1)+'%'],['Average score',(p.sum/p.games).toFixed(1)],['Best score',p.best],['Mean finish',(p.rank/p.games).toFixed(2)],['Bingos',p.bingos],['Points per turn',(p.raw/Math.max(1,p.count)).toFixed(1)]]
  return '<div class=metrics>'+items.map(([k,v])=>'<div><strong>'+v+'</strong><small>'+k+'</small></div>').join('')+'</div>'+(p.high?'<p>Best turn · <b>'+clean(p.word)+' +'+p.high+'</b></p>':'')+'<h3>Head to head</h3><table class=ledger><tr><th>Rival</th><th>Won</th><th>Tied</th><th>Lost</th></tr>'+Object.entries(p.versus).map(([n,a])=>'<tr><td>'+n+'</td>'+a.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</table>'
 }
 function book(n=g.scores?.length||4,tab='History',period=0,player='AS',page=0){
  const all=collect(),now=new Date()
  const rows=all.filter(r=>{
- if(r.names.length!==n)return false
+ if(n&&r.names.length!==n)return false
  if(!period)return true
  const d=new Date(r.finished)
  return !!r.finished&&d.getFullYear()===now.getFullYear()&&(period===1||d.getMonth()===now.getMonth())
  })
  const list=stats(rows),selected=list.find(p=>p.name===player)||list[0]
  const buttons=(attr,arr,current)=>'<div class="row switch">'+arr.map(([k,v])=>'<button data-'+attr+'="'+k+'" class="'+(current===k?'on':'')+'">'+v+'</button>').join('')+'</div>'
- let html=buttons('format',[[4,'Classic'],[3,'Trio'],[2,'Duel']],n)+buttons('section',['History','Players','League'].map(v=>[v,v]),tab)
+ let html=buttons('format',[[0,'All'],[4,'Classic'],[3,'Trio'],[2,'Duel']],n)+buttons('section',['History','Players','League'].map(v=>[v,v]),tab)
  html+='<div class="row filter"><b>'+rows.length+' match'+(rows.length===1?'':'es')+'</b><select id=period aria-label="Period">'+['All time','This year','This month'].map((v,i)=>'<option value="'+i+'" '+(i===period?'selected':'')+'>'+v+'</option>').join('')+'</select></div>'
- if(!rows.length)html+='<p class=emptybook>No completed '+formatName[n]+' matches here yet. Finish a game to add its scorecard.</p>'
+ if(!rows.length)html+='<p class=emptybook>No completed '+(n?formatName[n]+' ':'')+'matches here yet. Finish a game to add its scorecard.</p>'
  else if(tab==='History'){
  html+=rows.slice(page*10,page*10+10).map((r,j)=>'<button class=match data-match="'+(page*10+j)+'"><small>'+stamp(r)+' ›</small><span>'+r.names.map((name,i)=>'<b class="'+(r.scores[i]===Math.max(...r.scores)?'winner':'')+'">'+name+'<strong>'+r.scores[i]+'</strong></b>').join('')+'</span></button>').join('')
  if(rows.length>10)html+='<div class=row><button id=newer '+(!page?'disabled':'')+'>Newer</button><button id=older '+((page+1)*10>=rows.length?'disabled':'')+'>Older</button></div>'
