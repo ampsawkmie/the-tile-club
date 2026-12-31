@@ -244,3 +244,44 @@ progress{display:block;accent-color:var(--gold);width:100%;height:9px;margin:8px
 .finish span:after{content:"";display:block;height:100%;background:repeating-linear-gradient(0deg,var(--line) 0 1px,transparent 1px 11px),repeating-linear-gradient(90deg,var(--line) 0 1px,var(--felt) 1px 12px)}
 .finish small{margin:0 0 0 auto;text-align:right;max-width:36%;color:var(--muted)}
 .finish:disabled{opacity:.8}
+
+/* Grand Championship */
+#grand{margin:0 0 10px;padding:8px;background:linear-gradient(105deg,#0f2b26,#18463c,#0f2b26);color:#fff0cc;font:bold 18px Georgia;border:1px solid #cfa357}
+#grand span,.crest{color:#ebc674}
+#grand small{color:#f1d8aa;font:12px system-ui;display:block;margin-top:3px}
+.crest{text-align:center;font-size:54px;line-height:1.1;color:var(--gold)}
+.laurel{background-image:url(laurels.jpg)}
+.faceChoices{flex-wrap:wrap;justify-content:center}
+.podium{display:flex;align-items:center;flex-direction:column;gap:5px;padding:12px 4px;border-block:3px double var(--edge);background:radial-gradient(ellipse,#dda94a27,transparent 75%);text-align:center}
+.podium .portrait{width:66px;border:3px double #ffda83;box-shadow:0 0 0 4px #b48c4655,0 5px 16px #0003;margin-bottom:5px}
+.podium strong{font-size:21px;color:var(--gold)}
+.bracket{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,142px),1fr))}
+.bracket button{background:var(--light);border:1px solid var(--edge);padding:6px;border-radius:9px;text-align:left;min-width:0}
+.bracket button>span{display:flex;align-items:center;gap:5px;font-size:15px;min-height:34px;overflow-wrap:anywhere}
+.bracket .portrait{margin:0;width:30px;flex-shrink:0}
+.bracket b{margin-left:auto}
+.bracket .won{color:var(--gold);font-weight:bold}
+.bracket small{display:block;font:12px system-ui;color:var(--muted);text-align:center;border-top:1px solid var(--edge);padding-top:5px;margin-top:5px}
+.bracket button:disabled{opacity:.8}
+#game[data-finish=Midnight],.finish[data-finish=Midnight]{--wood:#121e37;--felt:#172d50;--line:#8e96bc;--edge:#dcbe7d}
+#game[data-finish=Imperial],.finish[data-finish=Imperial]{--wood:#472306;--felt:#591f33;--line:#c18f61;--edge:#e3b468}
+.light #game[data-finish=Midnight],.light .finish[data-finish=Midnight]{--wood:#acbbce;--felt:#b4c7ee;--line:#495572;--edge:#715125}
+.light #game[data-finish=Imperial],.light .finish[data-finish=Imperial]{--wood:#edc183;--felt:#e2b5bb;--line:#936455;--edge:#87522a}
+.parting{font-style:italic;text-align:center}
+#remark:not([hidden]),#cheer:not([hidden]){position:fixed;z-index:6;left:50%;transform:translateX(-50%);pointer-events:none;border-radius:14px;box-shadow:0 6px 22px #0005;border:1px solid #dfb66c;background:#112e28f5;color:#fff1d5}
+#remark:not([hidden]){top:24%;width:min(92vw,348px);padding:12px;display:flex;gap:12px;align-items:center;font:16px/1.32 Georgia}
+#remark b{color:#f6d18e}
+#remark .portrait{width:46px;flex-shrink:0}
+#cheer:not([hidden]){top:45%;padding:15px 22px;white-space:nowrap;font:bold 23px Georgia;background:linear-gradient(#ffe7ab,#e4b466);color:#482907}
+#handoffNote{color:var(--gold);padding-top:8px}
+#board .mark .tile{box-shadow:0 0 6px 1px #ffcf5d,0 2px 0 #a6742f,inset 0 0 0 1px #be8b2e}
+@media(prefers-reduced-motion:no-preference){
+ .landed .tile{animation:placeTile .24s ease-out}
+ .ceremony .portrait{animation:cameoRise .6s ease-out}
+ #cheer:not([hidden]){animation:bingoToast 2.6s both}
+ #remark:not([hidden]){animation:smallTalk 4.8s both}
+ @keyframes placeTile{0%{transform:translateY(-30%) scale(1.1)}65%{transform:translateY(5%) scale(.98)}}
+ @keyframes cameoRise{0%{opacity:0;transform:translateY(9px) scale(.78)}65%{transform:scale(1.07)}}
+ @keyframes bingoToast{0%,100%{opacity:0;transform:translate(-50%,14px)}12%,86%{opacity:1;transform:translate(-50%,0)}}
+ @keyframes smallTalk{0%,100%{opacity:0}8%,88%{opacity:1}}
+}

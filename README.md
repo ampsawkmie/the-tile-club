@@ -1,6 +1,12 @@
 # The Tile Club
 A local-first word-board game for two, three or four players. GitHub Pages hosts the static app; matches and private dictionaries stay on the device.
 
+## 1.7.0
+- Enter the Grand Championship for three knockout rounds against seven club rivals, including Lin. Ties are replayed. Simulated fixtures use the rivals’ skill levels and stay out of personal records. The championship has its own saved bracket and trophy cabinet and does not count toward the monthly cup.
+- Win the final to unlock three laurel portraits and the Midnight and Imperial boards.
+- Rivals comment on past encounters, high-scoring turns and close results. Game settings → Table atmosphere controls comments, the pause before computer moves (1–30 seconds), and optional piano and fireplace loops. Both loops default to off.
+- New tile, shuffle, score and celebration effects respect reduced motion. Full backups include the bracket and atmosphere settings.
+
 ## 1.6.0
 - Edit your display name, portrait and title on Home. Your club history follows the profile.
 - The Club Gazette updates throughout the week, beginning Monday in local time. Browse earlier editions, personal records and head-to-head results against each rival.

@@ -1,18 +1,19 @@
-const tables=['walnut2','match2','match3','match4','shared']
+const tables=['walnut2','match2','match3','match4','shared','grand']
 function fullBackup(){
  const games={}
  for(const key of tables){
   const state=key===slot?g:loadGame(key)
   if(state)games[key]=state
  }
- return {version:2,savedAt:Date.now(),matches:collect().concat(collect(true)),member,games,slot,mode,levels,daily:dailyRecord(),muted:read("clubMuted")==="yes"}
+ return {version:2,savedAt:Date.now(),matches:collect().concat(collect(true)),member,games,slot,mode,levels,lounge:{clubDelay:String(delaySeconds()),clubTalk:read("clubTalk")||"on",fire:read("fire")||"off",piano:read("piano")||"off"},daily:dailyRecord(),muted:read("clubMuted")==="yes"}
 }
 function validateTransfer(data){
  if(data.version===1){validateBackup(data);return data}
+ if(data.lounge!==undefined&&(!data.lounge||typeof data.lounge!=='object'||Array.isArray(data.lounge)||!Object.entries(data.lounge).every(([k,v])=>k==='clubDelay'?delays.map(String).includes(v):['clubTalk','fire','piano'].includes(k)&&['on','off'].includes(v))))throw Error()
  if(data.member!==undefined&&!validMember(data.member))throw Error()
  if(data.daily!==undefined&&!validDaily(data.daily)||data.muted!==undefined&&typeof data.muted!=='boolean')throw Error()
  if(data.version!==2||!tables.includes(data.slot)||!data.games?.[data.slot]||
- !['Light','Dark','System'].includes(data.mode)||!Array.isArray(data.levels)||![4,7].includes(data.levels.length)||
+ !['Light','Dark','System'].includes(data.mode)||!Array.isArray(data.levels)||![4,7,8].includes(data.levels.length)||
  !data.levels.every(n=>[-2,-1,-0.5,0,1,2].includes(n)))throw Error()
  validateBackup({version:1,matches:data.matches})
  for(const [k,s] of Object.entries(data.games)){
@@ -41,6 +42,7 @@ function restoreTransfer(data){
    const text=JSON.stringify(state)
    changes.set(key,text);changes.set(key+'.recovery',text)
   }
+  for(const [k,v] of Object.entries(data.lounge||{}))changes.set(k,v)
   if(data.member)changes.set('clubMember',JSON.stringify(data.member))
   if(data.daily)changes.set('clubDaily',JSON.stringify({...data.daily,...dailyRecord()}))
   if(data.muted!==undefined)changes.set('clubMuted',data.muted?'yes':'no')
@@ -72,7 +74,7 @@ async function reviewTransfer(file){
   const conflicts=keys.filter(k=>k!=='walnut2'&&loadGame(k)&&!loadGame(k).end)
   show('Restore backup?', '<p>'+data.matches.length+' completed matches. Existing scorebook entries will be kept.</p>'+
   (data.version===2?'<p>Replace settings and '+keys.length+' saved boards, including any draft tiles.</p>':'<p>This earlier backup contains only the scorebook.</p>')+
-  (conflicts.length?'<p>Unfinished games will be replaced at these tables: '+conflicts.map(k=>k==='shared'?'Pass & Play':formatName[k.slice(-1)]).join(', ')+'.</p>':'')+'<p id=restoreError role=status></p>')
+  (conflicts.length?'<p>Unfinished games will be replaced at these tables: '+conflicts.map(k=>k==='shared'?'Pass & Play':k==='grand'?'Grand Championship':formatName[k.slice(-1)]).join(', ')+'.</p>':'')+'<p id=restoreError role=status></p>')
   bookButton('Cancel',appPanel)
   bookButton('Back up this device first',()=>{modal.showModal();exportAll()})
   bookButton('Restore and reopen',()=>{
@@ -81,7 +83,7 @@ async function reviewTransfer(file){
   })
  }catch{if($('transferError'))$('transferError').textContent='Choose a valid Tile Club JSON backup. No changes made.'}
 }
-const release=160
+const release=170
 let registration,installPrompt,reloading=false
 async function liveRelease(){
    const response=await fetch('index.html?check='+Date.now(),{cache:'no-store'})
@@ -124,7 +126,7 @@ async function prepareOffline(){
 }
 function appPanel(){
  const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone
- show('The Tile Club','<p>'+member.finish+' · Version 1.6.0 · 15 seconds per opponent</p><div id=offlineState role=status></div><button class=wide id=updateApp></button>'+
+ show('The Tile Club','<p>'+member.finish+' · Version 1.7.0 · '+delaySeconds()+'s per opponent</p><div id=offlineState role=status></div><button class=wide id=updateApp></button>'+
  (installed?'':installPrompt?'<button id=installNow class="primary wide">Install app</button>':'<p>On iPhone or iPad, open this page in Safari, tap Share, then Add to Home Screen. Open the app once while online.</p>')+
  '<h3>Move your games</h3><p>Save your scorebook, boards, racks, draft tiles and settings. Restore the file inside the installed app. Import your private dictionary separately.</p>'+
  '<button class="primary wide" id=fullExport>Save full backup</button><button class=wide id=fullImport>Restore backup</button><input hidden type=file id=transferFile accept=".json,application/json"><p id=transferError role=status></p>')

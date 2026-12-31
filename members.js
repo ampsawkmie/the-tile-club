@@ -1,10 +1,10 @@
 // Stable seat IDs keep past scores attached to the player after a rename.
-const finishes=['Walnut','Mahogany','Rosewood','Ivory']
+const finishes=['Walnut','Mahogany','Rosewood','Ivory','Midnight','Imperial']
 const memberDefault={name:'AS',title:'Club member',face:0,finish:'Walnut'}
 const shortName=s=>typeof s==='string'&&/^[\p{L}\p{N}][\p{L}\p{M}\p{N} .’'-]{0,11}$/u.test(s)&&s.trim()===s
 function validMember(m){
- return !!m&&shortName(m.name)&&!people.slice(1).some(n=>n.toLowerCase()===m.name.toLowerCase())&&
-  typeof m.title==='string'&&m.title.length<=32&&Number.isInteger(m.face)&&m.face>=0&&m.face<=4&&finishes.includes(m.finish)
+ return !!m&&shortName(m.name)&&!people.slice(1,7).some(n=>n.toLowerCase()===m.name.toLowerCase())&&
+  typeof m.title==='string'&&m.title.length<=32&&Number.isInteger(m.face)&&m.face>=0&&m.face<=7&&finishes.includes(m.finish)
 }
 function memberSettings(){
  try{const m=JSON.parse(read('clubMember'));if(validMember(m))return m}catch{}
@@ -13,12 +13,16 @@ function memberSettings(){
 let member
 function displayName(id,r){
  if(r?.shared)return r.shared[r.names.indexOf(id)]||id
- return id==='AS'?member.name:id
+ return id==='AS'?member.name:id==='Lin'&&member.name.toLowerCase()==='lin'?'Lin (club)':id
 }
 function logText(text,r){
  return text.replace(/^(AS|P[1-4])(?= )/,id=>displayName(id,r)).replace(/ · (AS|P[1-4]) collects the total$/,(_,id)=>' · '+displayName(id,r)+' collects the total')
 }
+function laurel(i){
+ return '<span class="portrait cameo laurel" style="--pos:'+['left top','right top','left bottom','right bottom'][i]+'" aria-hidden=true></span>'
+}
 function memberFace(i){
+ if(i>=5)return laurel(i-4)
  return '<span aria-hidden="true" class="portrait cameo '+(i?'memberFace':'')+'" style="--pos:'+['left top','left top','right top','left bottom','right bottom'][i]+'"></span>'
 }
 function applyMember(){
@@ -28,21 +32,23 @@ function applyMember(){
 }
 function editMember(){
  let face=member.face
+ const champion=titlesWon().length>0
  show('Your profile','<label>Display name<input class=field id=memberName maxlength=12 value="'+clean(member.name)+'"></label>'+
   '<label>Personal title<input class=field id=memberTitle maxlength=32 value="'+clean(member.title)+'"></label>'+
-  '<p>Choose a portrait</p><div class=faceChoices>'+[0,1,2,3,4].map(i=>'<button aria-label="Portrait '+(i+1)+'" aria-pressed="'+(i===face)+'">'+memberFace(i)+'</button>').join('')+'</div>'+
-  '<p id=memberMessage role=status>Your scores and saved matches stay with you.</p><button id=saveMember class="primary wide">Save profile</button>')
+  '<p>Choose a portrait</p><div class=faceChoices>'+(champion?[0,1,2,3,4,5,6,7]:[0,1,2,3,4]).map(i=>'<button aria-label="Portrait '+(i+1)+'" aria-pressed="'+(i===face)+'">'+memberFace(i)+'</button>').join('')+'</div>'+
+  '<p id=memberMessage role=status>'+(champion?'Champion portraits unlocked.':'Win the Grand Championship for three laurel portraits.')+'</p><button id=saveMember class="primary wide">Save profile</button>')
  const choices=modal.querySelectorAll('.faceChoices button')
  choices.forEach((b,i)=>b.onclick=()=>{face=i;choices.forEach(x=>x.setAttribute('aria-pressed',x===b))})
  $('saveMember').onclick=()=>{
   const next={...member,face,name:$('memberName').value.trim(),title:$('memberTitle').value.trim()||'Club member'}
-  if(!validMember(next))return $('memberMessage').textContent='Choose a unique name up to 12 characters, starting with a letter or number. Rival names are reserved.'
+  if(!validMember(next)||(next.name.toLowerCase()==='lin'&&member.name.toLowerCase()!=='lin'))return $('memberMessage').textContent='Choose a unique name up to 12 characters, starting with a letter or number. Rival names are reserved.'
   member=next;save('clubMember',JSON.stringify(member));applyMember();modal.close();home()
  }
 }
 function boardCollection(){
  const games=collect().length,solved=Object.keys(dailyRecord()).length
- const locks=['','',games>=1?'':'Finish one club match',solved>=3?'':'Solve three daily puzzles']
+ const reward=titlesWon().length?'':'Win the Grand Championship'
+ const locks=['','',games>=1?'':'Finish one club match',solved>=3?'':'Solve three daily puzzles',reward,reward]
  show('Board collection','<p>Choose a finish for all your tables. Each has a light and a dark version.</p>'+finishes.map((name,i)=>
   '<button class="finish wide" data-finish="'+name+'" aria-pressed="'+(name===member.finish)+'" '+(locks[i]&&member.finish!==name?'disabled':'')+'><span></span><b>'+name+'</b><small>'+(name===member.finish?'Selected':locks[i]||'Select')+'</small></button>').join(''))
  modal.querySelectorAll('.finish').forEach((b,i)=>b.onclick=()=>{

@@ -5,11 +5,11 @@ const readFile=f=>fs.readFileSync(path.join(root,f),'utf8')
 const ui={},saved=new Map([['clubLevels11','[0,-2,1,2]']])
 const el=()=>({classList:{toggle(){},remove(){},add(){}},firstChild:{},addEventListener(){},
  append(b){this.lastChild=b},showModal(){this.open=true},close(){this.open=false},querySelectorAll(){return []}})
-const ctx=vm.createContext({assert,console,clearTimeout,setTimeout:(_,ms)=>assert.equal(ms,15000),
+const ctx=vm.createContext({assert,console,clearTimeout,setTimeout:(_,ms)=>assert([15000,4800,2600].includes(ms)),
  localStorage:{getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)},
  document:{body:el(),getElementById:k=>ui[k]??=el(),createElement:el,addEventListener(){}},
  matchMedia:()=>({matches:false}),fetch:async url=>new Response(readFile(url.split('?')[0]))})
-for(const f of ['install','words','rules','book','members','club','dictionary','game'])vm.runInContext(readFile(f+'.js'),ctx)
+for(const f of ['install','words','rules','book','members','lounge','grand','club','dictionary','game'])vm.runInContext(readFile(f+'.js'),ctx)
 vm.runInContext(`
  assert.equal($('home').hidden,false)
  const today=dayNumber()
@@ -83,12 +83,12 @@ vm.runInContext(`
  assert.equal(words.wordScores.length,2)
  assert.equal(words.points,words.wordScores.reduce((v,x)=>v+x[1],0))
  home()
- assert.equal(levels.join(), '0,-2,1,2,-0.5,-0.5,-0.5')
+ assert.equal(levels.join(), '0,-2,1,2,-0.5,-0.5,-0.5,-0.5')
  const inputs=people.slice(1).map((_,i)=>({value:i+1,checked:false}))
  modal.querySelectorAll=q=>q==='select'?levels.slice(1).map(value=>({value})):q==='input'?inputs:inputs.filter(el=>el.checked)
  for(const count of [2,3,4]){
   opponents(count)
-  assert.equal((modal.innerHTML.match(/name="seat"/g)||[]).length,6)
+  assert.equal((modal.innerHTML.match(/name="seat"/g)||[]).length,7)
   inputs.forEach((el,i)=>el.checked=i>=3&&i<count+2)
   inputs[3].onchange()
   assert.equal(modal.lastChild.disabled,false)
@@ -122,6 +122,39 @@ vm.runInContext(`
   assert(modal.innerHTML.includes('>'+stats(collect()).find(p=>p.name==='AS').sum+'</strong>'))
   menu()
  }
+ assert.equal(delaySeconds(),15)
+ assert.match(welcomeLine('Arthur',[{names:['AS','Arthur'],scores:[20,10]},{names:['AS','Arthur'],scores:[30,25]}]),/2 wins/)
+ const monthly=championships(collect())[0].games.length
+ const duel=loadGame('match2').matchId
+ function playStage(t,margin){
+  startRound(t)
+  assert(validGrandGame(g))
+  assert.equal(g.names[0],'AS')
+  g.turn=0;g.dry=3
+  g.scores=[g.hand.reduce((n,l)=>n+val(l),0)+100+margin,g.others[0].reduce((n,l)=>n+val(l),0)+100]
+  done({})
+  settleGrand(g)
+  assert(validGrandGame(g))
+  validateTransfer(fullBackup())
+  return loadGame('grand').grand
+ }
+ let draw=playStage({draw:people.slice(),results:[]},0)
+ assert.equal(draw.results.length,0)
+ for(const n of [4,6,7]){
+  draw=playStage(draw,10)
+  assert.equal(draw.results.length,n)
+ }
+ assert.equal(titlesWon().length,1)
+ assert.equal(bracket(draw)[2][0].winner,'AS')
+ assert.equal(draw.results.filter(r=>r.id).length,3)
+ assert.equal(championships(collect())[0].games.length,monthly)
+ const lost=playStage({draw:people.slice(),results:[]},-10)
+ assert.equal(lost.results.length,7)
+ assert.equal(lost.results.filter(r=>r.id).length,1)
+ assert.equal(loadGame('match2').matchId,duel)
+ assert(!validDraw({...lost,results:lost.results.slice(0,4)}))
+ assert(!validDraw({...lost,draw:people.map(()=>'AS')}))
+ assert.equal(collect().filter(r=>r.draw).length,2)
 `,ctx)
 async function test(){
  const words=await vm.runInContext(`(async()=>{
@@ -160,11 +193,11 @@ async function test(){
   assert(Object.values(second[3]).includes('Q'))
   worker.postMessage({wordList:words})
   const set=new Set(words.split(' '))
-  for(const level of [-2,-1,-.5,0,1,2])for(const style of [4,5,6]){
+  for(const level of [-2,-1,-.5,0,1,2])for(const style of [4,5,6,7]){
    const m=await play(style,'QARTUIZ',level)
    assert(m[112]&&set.has(Object.values(m).join('')))
   }
-  console.log('Passed: daily puzzles, backups, championship ties, badges, rival choices, rematches, scorebook, saves, dictionary switching and all six ENABLE levels.')
+  console.log('Passed: knockout progression, rival history, daily puzzles, backups, championship ties, badges, rival choices, rematches, scorebook, saves, dictionary switching and all six ENABLE levels.')
  }finally{await worker.terminate()}
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

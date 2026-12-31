@@ -6,7 +6,7 @@ function identify(s){
  s.matchId??=globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)
 }
 function record(s){
- return {shared:s.shared,id:s.matchId,finished:s.finished||null,names:(s.names||people).slice(0,s.scores.length),scores:s.scores.slice(),log:s.log.slice(),board:s.grid.map(l=>l||'.').join(''),moves:s.moves||[],racks:s.racks||{}}
+ return {stage:s.stage,draw:s.grand?.results.length===7?s.grand:undefined,shared:s.shared,id:s.matchId,finished:s.finished||null,names:(s.names||people).slice(0,s.scores.length),scores:s.scores.slice(),log:s.log.slice(),board:s.grid.map(l=>l||'.').join(''),moves:s.moves||[],racks:s.racks||{}}
 }
 function storeRecord(r){
  const key=bookPrefix+r.id
@@ -76,7 +76,7 @@ function bookButton(label,fn){action(label,fn);modal.lastChild.className='wide'}
 function card(r,back){
  const winning=r.names.filter((_,i)=>r.scores[i]===Math.max(...r.scores))
  const moves=turns(r)
- show(winning.map(n=>clean(displayName(n,r))).join(' & ')+(winning.length>1?' tied':' wins'),'<p>'+(r.shared?'Pass & Play':formatName[r.names.length])+' · '+stamp(r)+'</p><button class=wide id=revisit>View board</button>'+tally(r)+'<p class=fine>Each column shows points earned and the running total. ★ marks a bingo. Adjustments include rack deductions.</p><h3>Turn by turn</h3>'+moves.map((m,i)=>'<div class=entry><small>'+(i+1)+'</small><b>'+clean(displayName(r.names[m.seat],r))+'</b><span>'+clean(m.text)+(m.bingo?' ★':'')+'</span><strong>+'+m.points+'</strong></div>').join(''))
+ show(winning.map(n=>clean(displayName(n,r))).join(' & ')+(winning.length>1?' tied':' wins'),'<p>'+(r.shared?'Pass & Play':r.stage!==undefined?'Grand Championship · '+rounds[r.stage]:formatName[r.names.length])+' · '+stamp(r)+'</p><button class=wide id=revisit>View board</button>'+tally(r)+'<p class=fine>Each column shows points earned and the running total. ★ marks a bingo. Adjustments include rack deductions.</p><h3>Turn by turn</h3>'+moves.map((m,i)=>'<div class=entry><small>'+(i+1)+'</small><b>'+clean(displayName(r.names[m.seat],r))+'</b><span>'+clean(m.text)+(m.bingo?' ★':'')+'</span><strong>+'+m.points+'</strong></div>').join(''))
  $('revisit').onclick=()=>replay(r,back)
  if(!r.shared)bookButton("Review & practise",()=>review(r,()=>card(r,back)))
  bookButton('Back',back)
@@ -114,7 +114,7 @@ function book(n=g.scores?.length||4,tab='History',period=0,player='AS',page=0){
  html+='<div class="row filter"><b>'+rows.length+' match'+(rows.length===1?'':'es')+'</b><select id=period aria-label="Period">'+['All time','This year','This month'].map((v,i)=>'<option value="'+i+'" '+(i===period?'selected':'')+'>'+v+'</option>').join('')+'</select></div>'
  if(!rows.length)html+='<p class=emptybook>No completed '+(n?formatName[n]+' ':'')+'matches here yet. Finish a game to add its scorecard.</p>'
  else if(tab==='History'){
- html+=rows.slice(page*10,page*10+10).map((r,j)=>'<button class=match data-match="'+(page*10+j)+'"><small>'+stamp(r)+' ›</small><span>'+r.names.map((name,i)=>'<b class="'+(r.scores[i]===Math.max(...r.scores)?'winner':'')+'">'+clean(displayName(name))+'<strong>'+r.scores[i]+'</strong></b>').join('')+'</span></button>').join('')
+ html+=rows.slice(page*10,page*10+10).map((r,j)=>'<button class=match data-match="'+(page*10+j)+'"><small>'+(r.stage!==undefined?'♛ '+rounds[r.stage]+' · ':'')+stamp(r)+' ›</small><span>'+r.names.map((name,i)=>'<b class="'+(r.scores[i]===Math.max(...r.scores)?'winner':'')+'">'+clean(displayName(name))+'<strong>'+r.scores[i]+'</strong></b>').join('')+'</span></button>').join('')
  if(rows.length>10)html+='<div class=row><button id=newer '+(!page?'disabled':'')+'>Newer</button><button id=older '+((page+1)*10>=rows.length?'disabled':'')+'>Older</button></div>'
  }else if(tab==='League'){
  html+='<table class=ledger><tr><th>Player</th><th>Games</th><th>Wins</th><th>Avg.</th><th>Pts</th></tr>'+list.map(p=>'<tr><td><button class=link data-player="'+p.name+'">'+clean(displayName(p.name))+'</button></td><td>'+p.games+'</td><td>'+p.wins+'</td><td>'+(p.sum/p.games).toFixed(1)+'</td><td><b>'+p.points+'</b></td></tr>').join('')+'</table><p class=fine>Earn 1 point per rival you outscore and ½ per tie. Outright wins break ties, followed by average score. Tap a player for details.</p>'
@@ -145,6 +145,7 @@ function book(n=g.scores?.length||4,tab='History',period=0,player='AS',page=0){
 function validateBackup(data){
  if(data.version!==1||!Array.isArray(data.matches))throw Error()
  for(const r of data.matches){
+ if(r.stage!==undefined&&(!Number.isInteger(r.stage)||!rounds[r.stage]||r.names?.length!==2||r.shared)||r.draw!==undefined&&(!validDraw(r.draw)||r.draw.results.length!==7||!r.draw.results.some(x=>x.id===r.id)))throw Error()
  if(typeof r.id!=='string'||!/^[a-zA-Z0-9-]{1,90}$/.test(r.id)||!(r.finished===null||Number.isSafeInteger(r.finished))||
  (r.shared!==undefined?!validShared(r):!Array.isArray(r.names)||r.names[0]!=='AS'||r.names.length<2||r.names.length>4||new Set(r.names).size!==r.names.length||!r.names.every(n=>people.includes(n)))||
  !Array.isArray(r.scores)||r.scores.length!==r.names.length||!r.scores.every(Number.isSafeInteger)||

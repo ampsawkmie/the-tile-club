@@ -87,7 +87,7 @@ function seasonTitle(key){return new Date(Math.floor(key/12),key%12,1).toLocaleD
 function championships(rows){
  const seasons=new Map()
  for(const r of [...rows].sort((a,b)=>a.finished-b.finished||a.id.localeCompare(b.id))){
-  if(!r.finished)continue
+  if(!r.finished||r.stage!==undefined)continue
   const key=seasonKey(new Date(r.finished))
   if(!Number.isFinite(key))continue
   if(!seasons.has(key))seasons.set(key,[])
@@ -117,7 +117,7 @@ function championship(){
   '<progress value="'+count+'" max="'+cupLength+'"></progress>'
  if(cup?.winners.length)body+='<h3 class=winner>🏆 '+cup.winners.map(id=>clean(displayName(id))).join(' & ')+ (cup.winners.length===1?' · Champion':' · Champions')+'</h3><p>The next cup opens next month.</p>'
  if(cup)body+='<table class=ledger><tr><th>Player</th><th>Games</th><th>Wins</th><th>Pts</th></tr>'+cup.ranking.map(p=>'<tr><td>'+clean(displayName(p.name))+'</td><td>'+p.played+'</td><td>'+p.wins+'</td><td><b>'+p.points+'</b></td></tr>').join('')+'</table>'
- body+='<p>The first six matches you finish each month count, against computer rivals. Earn 3 points for a win or 1 for a shared first. Outright wins break ties. Still tied? Share the trophy.</p>'
+ body+='<p>Your first six regular computer matches each month count. Grand Championship games are separate. Earn 3 points for a win or 1 for a shared first. Outright wins break ties. Still tied? Share the trophy.</p>'
  const past=cups.filter(c=>c.key<month&&c.winners.length)
  if(past.length)body+='<h3>Trophy cabinet</h3>'+past.map(c=>'<p>🏆 '+seasonTitle(c.key)+' · '+c.winners.map(id=>clean(displayName(id))).join(' & ')+'</p>').join('')
  show('Club championship',body)
@@ -162,6 +162,7 @@ function clubSummary(rows){
  $('cupStatus').textContent=cup?.winners.length?'🏆 Results':(cup?.games.length||0)+' / '+cupLength+' games'
 }
 function matchHonours(game){
+ if(game.grand)return '<p class=winner>Grand Championship · '+rounds[game.stage]+'</p>'
  const rows=collect(),cups=championships(rows),data=dailyRecord(),prior=rows.filter(r=>r.id!==game.matchId)
  const before=badges(prior,data,championships(prior))
  const earned=badges(rows,data,cups).filter(([, ,n,goal],i)=>n>=goal&&before[i][2]<goal)
@@ -179,7 +180,7 @@ function matchHonours(game){
 let clubAudio
 const effects={}
 function prepareAudio(){
- if(read('clubMuted')==='yes'||typeof AudioContext==='undefined')return
+ if(typeof AudioContext==='undefined'||read('clubMuted')==='yes'&&read('fire')!=='on'&&read('piano')!=='on')return
  try{
   if(!clubAudio){
    clubAudio=new AudioContext()
@@ -187,6 +188,7 @@ function prepareAudio(){
     effects[name]=fetch(name+'.wav').then(r=>r.arrayBuffer()).then(bytes=>clubAudio.decodeAudioData(bytes)).catch(()=>null)
    }
   }
+  syncLounge()
   if(clubAudio.state==='suspended')clubAudio.resume().catch(()=>{})
  }catch{}
 }
@@ -208,7 +210,6 @@ function soundSettings(){
  bookButton('Sound effects · '+(muted?'Off':'On'),()=>{
   save('clubMuted',muted?'no':'yes')
   if(muted)sound('tile')
-  else clubAudio?.suspend().catch(()=>{})
   $('settings').onclick()
  })
  modal.lastChild.setAttribute?.('aria-pressed',String(!muted))

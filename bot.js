@@ -1,4 +1,4 @@
-importScripts('words.js?v=160','rules.js?v=160')
+importScripts('words.js?v=170','rules.js?v=170')
 let root
 function prepareTrie(){
  root=Object.create(null)
@@ -58,13 +58,14 @@ function styleBonus(style,grid,tiles,used,hooks,rack){
    return Math.min(10,premium)
   }
   case 6:return 1.65*(4-used)
+  case 7:return 5-2*Math.abs(used-4)+Math.min(3,hooks)
   default:return 0
  }
 }
 function strategicValue(style,level,grid,tiles,used,hooks,rack,bag,defend){
  const bias=styleBonus(style,grid,tiles,used,hooks,rack)
  if(level===0)return .12*leave(rack)+bias
- const weight=[0,1.04,.82,.53,1.3,.55,.7][style]
+ const weight=[0,1.04,.82,.53,1.3,.55,.7,.95][style]
  let value=leave(rack)*weight*Math.min(1,bag/6)
  if(style!==2)value+=bias
  value-=exposure(grid,tiles)*defend
@@ -88,7 +89,7 @@ function search(grid,hand,opts={}){
  const simple=!raw&&level===0&&bag>0&&!opts.full&&hand.includes('?')
  const pressure=lead>20?1.35:lead< -25?.48:1
  let calls=0,aborted=false
- const defend=[0,.36,1.85,.08,.35,.15,.5][style]*pressure*(players>2?1.15:1)
+ const defend=[0,.36,1.85,.08,.35,.15,.5,.8][style]*pressure*(players>2?1.15:1)
 
  let best=-Infinity,choice={},tiles={},empty=!grid.some(Boolean)
  for(let d of [1,15]){
@@ -211,11 +212,11 @@ async function prepareWolges(){
  if(!engineReady)engineReady=(async()=>{
   try{
    if(typeof WebAssembly==='undefined')return false
-   importScripts('engine/wolges_wasm.js?v=160')
+   importScripts('engine/wolges_wasm.js?v=170')
    const controller=new AbortController()
    const timeout=setTimeout(()=>controller.abort(),8000)
    try{
-    const get=async f=>{const r=await fetch(f+'?v=160',{signal:controller.signal});if(!r.ok)throw Error(f);return r.arrayBuffer()}
+    const get=async f=>{const r=await fetch(f+'?v=170',{signal:controller.signal});if(!r.ok)throw Error(f);return r.arrayBuffer()}
     const [wasm,graph]=await Promise.all([get('engine/wolges_wasm_bg.wasm'),get('engine/club.kwg')])
     TileWolges.initSync({module:wasm})
     TileWolges.precache_kwg('club',new Uint8Array(graph))
@@ -282,7 +283,7 @@ function fastSearch(grid,hand,opts={}){
  }
  const late=!bag&&players===2
  const pressure=lead>20?1.35:lead< -25?.48:1
- const defend=[0,.36,1.85,.08,.35,.15,.5][style]*pressure*(players>2?1.15:1)
+ const defend=[0,.36,1.85,.08,.35,.15,.5,.8][style]*pressure*(players>2?1.15:1)
  const pool=late?unseenTiles(grid,hand):null
  if(level===0&&bag>0&&hand.includes('?')){
   const easy=moves.filter(m=>m.used<=4);if(easy.length)moves=easy
