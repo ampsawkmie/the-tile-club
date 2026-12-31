@@ -1,6 +1,12 @@
 # The Tile Club
 A local-first word-board game for two, three or four players. GitHub Pages hosts the static app; matches and private dictionaries stay on the device.
 
+## 1.3.0
+- Choose one, two or three of six rivals for a new game. Mira builds her rack, Hugo targets premiums and Nell prefers compact plays. Difficulty is saved separately for each player.
+- Under Settings → Dictionary, switch between Club English, ENABLE and a private import. Club English remains the default. ENABLE and imports use the local search trie for both play and review.
+- The optional [ENABLE1 list](https://github.com/dolph/dictionary/blob/233d25a56b9ac8bef906916ccf091a976995cce0/enable1.txt) is public domain. The game includes its 168,551 entries of 2–15 letters, uppercased. It predates modern additions such as QI and ZA and contains some offensive terms.
+- For individual online checks, [Word Judge](https://wordjudge.me/?logo=nassc) offers the [school championship list](https://www.scrabblechampionship.com/lexicon). Choose NASSC for OSPD7 plus seven extra words. The game does not send any words to Word Judge.
+
 ## 1.2.1
 - Computer players wait 15 seconds before each move.
 - The game checks for updates on launch and when returning to a saved, idle board. A complete offline copy remains available if the network fails.
@@ -10,4 +16,4 @@ A local-first word-board game for two, three or four players. GitHub Pages hosts
 - Balanced sits between Casual and Competitive, aiming around 75% of the best available raw score. Existing saved settings and games are retained.
 - Offline files, including the licensed engine and Club English graph, are cached together. The engine's licence and provenance are in engine/README.md and engine/LICENSE.txt.
 
-Run the local regression checks with Node: `node tools/test-engine.cjs` and `node tools/test-release.cjs`. Regenerate the graph after updating the Club lexicon: `python3 tools/build-club-graph.py`.
+Run the local regression checks with Node: `node tools/test-engine.cjs`, `node tools/test-release.cjs` and `node tools/test-rivals.cjs`. Regenerate the graph after updating the Club lexicon: `python3 tools/build-club-graph.py`.

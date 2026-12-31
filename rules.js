@@ -61,7 +61,7 @@ function start(n){
  let hands=Array.from({length:n},()=>pile.splice(0,7))
  return {grid:Array(225).fill(''),hand:hands.shift(),others:hands,pile,draft:{},scores:Array(n).fill(0),log:[],turn:Math.floor(Math.random()*n),dry:0,last:'First word covers the centre star'}
 }
-const people=['AS','Arthur','Clara','Felix']
+const people=['AS','Arthur','Clara','Felix','Mira','Hugo','Nell']
 function advance(s,tiles,swap=[]){
  const t=s.turn,h=t?s.others[t-1]:s.hand,who=(s.names||people)[t],keys=Object.keys(tiles)
  if(!t)(s.racks??={})[s.log.length]=h.filter(Boolean).map(l=>l===l.toUpperCase()?l:"?").join("")

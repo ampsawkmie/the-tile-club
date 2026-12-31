@@ -1,0 +1,77 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path')
+const {Worker}=require('node:worker_threads')
+const root=path.resolve(__dirname,'..')
+const readFile=f=>fs.readFileSync(path.join(root,f),'utf8')
+const ui={},saved=new Map([['clubLevels11','[0,-2,1,2]']])
+const el=()=>({classList:{toggle(){},remove(){},add(){}},firstChild:{},addEventListener(){},
+ append(b){this.lastChild=b},showModal(){this.open=true},close(){this.open=false},querySelectorAll(){return []}})
+const ctx=vm.createContext({assert,console,clearTimeout,setTimeout:(_,ms)=>assert.equal(ms,15000),
+ localStorage:{getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)},
+ document:{body:el(),getElementById:k=>ui[k]??=el(),createElement:el,addEventListener(){}},
+ matchMedia:()=>({matches:false}),fetch:async url=>new Response(readFile(url.split('?')[0]))})
+for(const f of ['install','words','rules','book','dictionary','game'])vm.runInContext(readFile(f+'.js'),ctx)
+vm.runInContext(`
+ assert.equal(levels.join(), '0,-2,1,2,-0.5,-0.5,-0.5')
+ const inputs=people.slice(1).map((_,i)=>({value:i+1,checked:false}))
+ modal.querySelectorAll=q=>q==='select'?levels.slice(1).map(value=>({value})):q==='input'?inputs:inputs.filter(el=>el.checked)
+ for(const count of [2,3,4]){
+  opponents(count)
+  assert.equal((modal.innerHTML.match(/name="seat"/g)||[]).length,6)
+  inputs.forEach((el,i)=>el.checked=i>=3&&i<count+2)
+  inputs[3].onchange()
+  assert.equal(modal.lastChild.disabled,false)
+  modal.lastChild.onclick()
+  assert.equal(g.names.join(),['AS','Mira','Hugo','Nell'].slice(0,count).join())
+  assert.equal(again().names.join(),g.names.join())
+  assert.equal(loadGame(slot).names.join(),g.names.join())
+  validateTransfer(fullBackup())
+  const entry=record(g)
+  validateBackup({version:1,matches:[entry]})
+  assert.equal(stats([entry]).length,count)
+ }
+`,ctx)
+async function test(){
+ const words=await vm.runInContext(`(async()=>{
+  const data={words:'AT TA',name:'Test',active:false,enable:true,count:2}
+  selectWords(data,await loadWords(data))
+  assert.equal(dictionary.size,168551)
+  assert.equal(listName(),'ENABLE')
+  assert(!dictionary.has('QI'))
+  assert(dictionary.has('QUIZ'))
+  const imported={...privateList,active:true,enable:false}
+  selectWords(imported,await loadWords(imported))
+  assert.equal(dictionary.size,2)
+  selectWords(null,await loadWords(null))
+  assert.equal(dictionary,clubWords)
+  return enableText
+ })()`,ctx)
+ const worker=new Worker(path.join(__dirname,'test-worker.cjs'),{workerData:{root}})
+ try{
+  const grid=Array(225).fill('')
+  const play=(style,letters,level)=>new Promise((resolve,reject)=>{
+   const error=e=>{worker.off('message',done);reject(e)}
+   const done=move=>{worker.off('error',error);resolve(move)}
+   worker.once('error',error);worker.once('message',done)
+   worker.postMessage({grid,hand:[...letters],options:{level,style}})
+  })
+  const rivals=async letters=>{
+   const moves=[]
+   for(let i=1;i<=6;i++)moves.push(await play(i,letters,-.5))
+   return moves
+  }
+  const first=await rivals('ZEBRAXO')
+  assert(Object.keys(first[0]).length>Object.keys(first[5]).length)
+  assert(Object.keys(first[4]).some(k=>vm.runInContext(k+' in bonus',ctx)&&k!=='112'))
+  const second=await rivals('QATMSOE')
+  assert(!Object.values(second[3]).includes('S'))
+  assert(Object.values(second[3]).includes('Q'))
+  worker.postMessage({wordList:words})
+  const set=new Set(words.split(' '))
+  for(const level of [-2,-1,-.5,0,1,2])for(const style of [4,5,6]){
+   const m=await play(style,'QARTUIZ',level)
+   assert(m[112]&&set.has(Object.values(m).join('')))
+  }
+  console.log('Passed: rival choices, rematches, scorebook, saves, dictionary switching and all six ENABLE levels.')
+ }finally{await worker.terminate()}
+}
+test().catch(e=>{console.error(e);process.exitCode=1})

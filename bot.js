@@ -1,4 +1,4 @@
-importScripts('words.js?v=121','rules.js?v=121')
+importScripts('words.js?v=130','rules.js?v=130')
 let root
 function prepareTrie(){
  root=Object.create(null)
@@ -44,6 +44,33 @@ function exposure(grid,tiles){
  }
  return risk
 }
+// Both engines rank the same board features. Keep the effect bounded so
+// opponents still respect their difficulty and don't sacrifice huge scores.
+function styleBonus(style,grid,tiles,used,hooks,rack){
+ switch(style){
+  case 1:return used*1.35
+  case 2:return -Math.min(10,exposure(grid,tiles)*.9)
+  case 3:return Math.min(10,hooks*3)
+  case 4:return Math.max(-8,Math.min(10,leave(rack)*.8))
+  case 5:{
+   let premium=0
+   for(const i in tiles)premium+=[3,5,2,6][bonus[i]]||0
+   return Math.min(10,premium)
+  }
+  case 6:return 1.65*(4-used)
+  default:return 0
+ }
+}
+function strategicValue(style,level,grid,tiles,used,hooks,rack,bag,defend){
+ const bias=styleBonus(style,grid,tiles,used,hooks,rack)
+ if(level===0)return .12*leave(rack)+bias
+ const weight=[0,1.04,.82,.53,1.3,.55,.7][style]
+ let value=leave(rack)*weight*Math.min(1,bag/6)
+ if(style!==2)value+=bias
+ value-=exposure(grid,tiles)*defend
+ if(bag<=7&&used===bag&&rack.length)value-=3
+ return value
+}
 function search(grid,hand,opts={}){
  if(!root)prepareTrie()
  let {level=0,style=1,bag=60,lead=0,players=2,reply=false,deadline=Infinity}=opts
@@ -57,12 +84,11 @@ function search(grid,hand,opts={}){
  const temperature=opts.temperature??(beginner?3:4)
  const pool=late?unseenTiles(grid,hand):null
  const limit=late?9:3
- const weights=[0,1.04,.82,.53]
  // Competitive searches short blank combinations, but can still play natural bingos.
  const simple=!raw&&level===0&&bag>0&&!opts.full&&hand.includes('?')
  const pressure=lead>20?1.35:lead< -25?.48:1
  let calls=0,aborted=false
- const defend=[0,.36,1.85,.08][style]*pressure*(players>2?1.15:1)
+ const defend=[0,.36,1.85,.08,.35,.15,.5][style]*pressure*(players>2?1.15:1)
 
  let best=-Infinity,choice={},tiles={},empty=!grid.some(Boolean)
  for(let d of [1,15]){
@@ -90,23 +116,15 @@ function search(grid,hand,opts={}){
  if(relaxed){
   const distance=Math.abs(points-aim)
   const complexity=Math.max(0,used-(beginner?3:4))*2+hooks*(beginner?3:1)
-  const preference=style===1?used*.6:style===3?hooks*.7:0
+  const rack=style===4?hand.filter((_,k)=>!(mask&(1<<k))):null
+  const preference=bag?styleBonus(style,grid,tiles,used,hooks,rack)*(level===BALANCED?.65:.8):0
   const noise=-Math.log(-Math.log(Math.max(1e-12,Math.random())))
   value=temperature*noise-distance-complexity+preference
  }else if(!raw){
   const rack=hand.filter((_,k)=>!(mask&(1<<k)))
   if(!bag){
    value+=rack.length?-sum(rack)*(level?1.4:.6):late?2*sum(pool):30
-  }else if(level===0){
-   // A shorter planning horizon, without deliberately choosing a random move.
-   value+=.12*leave(rack)+(style===1?used:style===2?-.6*exposure(grid,tiles):2*hooks)
-
-  }else{
-   value+=leave(rack)*weights[style]*Math.min(1,bag/6)
-   value+=style===1?used*1.9:style===3?hooks*3.25+(points>=35?2:0):0
-   value-=exposure(grid,tiles)*defend
-   if(bag<=7&&used===bag&&rack.length)value-=3
-  }
+  }else value+=strategicValue(style,level,grid,tiles,used,hooks,rack,bag,defend)
  }
  if(value>best){best=value;if(!reply)choice={...tiles}}
  if(!raw&&level===2&&(shortlist.length<limit||value>shortlist[limit-1].value)){
@@ -193,11 +211,11 @@ async function prepareWolges(){
  if(!engineReady)engineReady=(async()=>{
   try{
    if(typeof WebAssembly==='undefined')return false
-   importScripts('engine/wolges_wasm.js?v=121')
+   importScripts('engine/wolges_wasm.js?v=130')
    const controller=new AbortController()
    const timeout=setTimeout(()=>controller.abort(),8000)
    try{
-    const get=async f=>{const r=await fetch(f+'?v=121',{signal:controller.signal});if(!r.ok)throw Error(f);return r.arrayBuffer()}
+    const get=async f=>{const r=await fetch(f+'?v=130',{signal:controller.signal});if(!r.ok)throw Error(f);return r.arrayBuffer()}
     const [wasm,graph]=await Promise.all([get('engine/wolges_wasm_bg.wasm'),get('engine/club.kwg')])
     TileWolges.initSync({module:wasm})
     TileWolges.precache_kwg('club',new Uint8Array(graph))
@@ -254,28 +272,25 @@ function fastSearch(grid,hand,opts={}){
   // On a very open board the first 250 results can all be too strong.
   if(moves.length>=240&&Math.min(...moves.map(m=>m.points))>target+3)moves=generated(grid,hand,1000)
   if(Math.min(...moves.map(m=>m.points))>target+5)return balancedTrie(grid,hand,opts)
-  const rank=m=>-Math.abs(m.points-target)+.001*(leave(m.rack)+(style===1?m.used*2:style===2?-exposure(grid,m.tiles):m.hooks*3))
-  let best=moves.reduce((a,m)=>!a||rank(m)>rank(a)?m:a,null)
+  let best,high=-Infinity
+  for(const m of moves){
+   const bias=bag?styleBonus(style,grid,m.tiles,m.used,m.hooks,m.rack):0
+   const value=-Math.abs(m.points-target)+.65*bias+.001*leave(m.rack)
+   if(value>high){best=m;high=value}
+  }
   return confirmed(grid,best)
  }
  const late=!bag&&players===2
  const pressure=lead>20?1.35:lead< -25?.48:1
- const defend=[0,.36,1.85,.08][style]*pressure*(players>2?1.15:1)
+ const defend=[0,.36,1.85,.08,.35,.15,.5][style]*pressure*(players>2?1.15:1)
  const pool=late?unseenTiles(grid,hand):null
- const weights=[0,1.04,.82,.53]
  if(level===0&&bag>0&&hand.includes('?')){
   const easy=moves.filter(m=>m.used<=4);if(easy.length)moves=easy
  }
  for(const m of moves){
   let value=m.points
   if(!bag)value+=m.rack.length?-sum(m.rack)*(level?1.4:.6):late?2*sum(pool):30
-  else if(level===0)value+=.12*leave(m.rack)+(style===1?m.used:style===2?-.6*exposure(grid,m.tiles):2*m.hooks)
-  else{
-   value+=leave(m.rack)*weights[style]*Math.min(1,bag/6)
-   value+=style===1?m.used*1.9:style===3?m.hooks*3.25+(m.points>=35?2:0):0
-   value-=exposure(grid,m.tiles)*defend
-   if(bag<=7&&m.used===bag&&m.rack.length)value-=3
-  }
+  else value+=strategicValue(style,level,grid,m.tiles,m.used,m.hooks,m.rack,bag,defend)
   m.value=value;m.out=!bag&&!m.rack.length;m.rest=sum(m.rack)
  }
  moves.sort((a,b)=>b.value-a.value)

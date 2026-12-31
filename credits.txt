@@ -243,3 +243,8 @@ from the Ispell distribution they are under the Ispell copyright:
   LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
   ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
   POSSIBILITY OF SUCH DAMAGE.
+
+ENABLE1 (Enhanced North American Benchmark Lexicon), public domain.
+Source https://github.com/dolph/dictionary/blob/233d25a56b9ac8bef906916ccf091a976995cce0/enable1.txt
+Converted to uppercase and limited to 2–15 letters for the board.
+Original project notes https://sources.debian.org/src/scowl/6-2/r/enable/README/

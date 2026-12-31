@@ -54,7 +54,7 @@ function tile(l,id){return '<span class="tile '+(id===sel?'selected ':'')+(id!=n
 function render(msg){
  if(drag)clear()
  identify(g);persist();archive(g)
- $('players').innerHTML=(g.names||people).slice(0,g.scores?.length||4).map((n,i)=>'<div class="player '+(i===(g.turn||0)?'active':'')+'"><div class="portrait '+(i?'face':'')+'" style="--x:'+ [0,22.96,32.5,42][people.indexOf(n)]+'%">'+(i?'':'AS')+'</div><div class=name>'+n+'<b class=score>'+(g.scores||[g.score,128,156,134])[i]+'</b></div></div>').join('')
+ $('players').innerHTML=(g.names||people).slice(0,g.scores?.length||4).map((n,i)=>'<div class="player '+(i===(g.turn||0)?'active':'')+'">'+portrait(n)+'<div class=name>'+n+'<b class=score>'+(g.scores||[g.score,128,156,134])[i]+'</b></div></div>').join('')
  $('bag').textContent=g.pile.length+' tiles left'
  board.innerHTML=g.grid.map((l,i)=>'<button data-cell="'+i+'" aria-label="'+String.fromCharCode(65+i%15)+(1+Math.floor(i/15))+' '+(at(i)||((i===112?'Centre star, ':'')+(labels[bonus[i]]||'empty')))+'" class="square '+(g.mark?.includes(i)?'mark ':'')+(i in bonus?'bonus m'+(bonus[i]%2?3:2):'')+'" style="--c:'+colors[bonus[i]]+'">'+(at(i)?tile(at(i),g.draft[i]):i in bonus?'<span class="premium p'+bonus[i]+'">'+(i===112?'★':codes[bonus[i]])+'</span>':'')+'</button>').join('')
  rack.innerHTML=g.hand.map((l,i)=>'<button class=slot data-slot="'+i+'" aria-label="'+(l||'Empty')+'">'+(l&&!Object.values(g.draft).includes(i)?tile(l,i).replace('new',''): '')+'</button>').join('')
@@ -201,19 +201,34 @@ function openGame(k,data){
  focusCell=g.mark?.[0]??112;board.classList.remove('big');$('zoom').setAttribute?.('aria-label','Zoom board');$('zoom').textContent='1×';render();think()
 }
 const skillOptions=[[-2,'Beginner'],[-1,'Casual'],[-0.5,'Balanced'],[0,'Competitive'],[1,'Advanced'],[2,'Expert']]
-const tendencies=['','Looks for longer words and keeps flexible letters.','Guards premium squares, especially when ahead.','Chases big scores and multiple crosswords.']
+const tendencies=['',
+ 'Plays long words to cycle through the bag.',
+ 'Protects open bonus squares, especially when ahead.',
+ 'Builds several crosswords in one turn.',
+ 'Saves blanks and flexible letters for a future bingo.',
+ 'Targets premium squares, especially triple bonuses.',
+ 'Plays short words to score with as few tiles as possible.']
+function portrait(name){
+ const i=people.indexOf(name)
+ if(i>=1&&i<=3)return '<span class="portrait face" style="--x:'+ [0,22.96,32.5,42][i]+'%"></span>'
+ if(i<1)return '<span class="portrait">AS</span>'
+ return '<span class="portrait monogram rival'+i+'" aria-hidden="true">'+name[0]+'</span>'
+}
 let levels
 try{levels=JSON.parse(read('clubLevels11'))}catch{}
-if(!Array.isArray(levels)||levels.length!==4||!levels.every(n=>[-2,-1,-0.5,0,1,2].includes(n)))levels=[0,-0.5,-0.5,-0.5]
+if(!Array.isArray(levels))levels=[]
+levels=people.map((_,i)=>i===0?0:skillOptions.some(([k])=>levels[i]===k)?levels[i]:-.5)
 function opponents(n=0){
- const choose=n===2||n===3
- const label=n===2?'Choose a rival':n===3?'Choose two rivals':n===4?'Classic table':'Opponent settings'
- show(label,'<p>'+(n?'Set the strength of each rival.':'Changes apply from the next computer turn across all tables.')+'</p>'+
+ const count=n-1
+ const label=['Opponent settings','','Choose a rival','Choose two rivals','Choose three rivals'][n]
+ show(label,'<p>'+(n?'Choose who plays and set each difficulty.':'Difficulty changes apply across all tables from the next computer turn.')+'</p>'+
  people.slice(1).map((name,i)=>{
  const id=i+1
- return '<section class="rival"><span class="portrait face" style="--x:'+ [22.96,32.5,42][i]+'%"></span><label><strong>'+(choose?'<input type="'+(n===2?'radio':'checkbox')+'" name="seat" value="'+id+'" '+(id<n?'checked':'')+'>':'')+name+'</strong><small>'+tendencies[id]+'</small></label><select aria-label="'+name+' difficulty">'+skillOptions.map(([k,text])=>{return '<option value="'+k+'" '+(levels[id]===k?'selected':'')+'>'+text+'</option>'}).join('')+'</select></section>'
- }).join('')+'<small>Beginner prefers short, simple plays. Casual considers a wider range. Balanced plays strong but beatable moves. Competitive targets points, Advanced plans ahead and Expert tests replies. Everyone draws from the same shuffled bag.</small>')
- const picked=()=>choose?[...modal.querySelectorAll('input:checked')].map(el=>+el.value):[1,2,3]
+ const pick=n?'<input type="'+(n===2?'radio':'checkbox')+'" name="seat" value="'+id+'" '+(id<n?'checked':'')+'>':''
+ const options=skillOptions.map(([k,text])=>'<option value="'+k+'" '+(levels[id]===k?'selected':'')+'>'+text+'</option>').join('')
+ return '<section class="rival">'+portrait(name)+'<label><strong>'+pick+name+'</strong><small>'+tendencies[id]+'</small></label><select aria-label="'+name+' difficulty">'+options+'</select></section>'
+ }).join('')+'<small>Beginner and Casual play simpler words. Balanced aims for about three quarters of the best score. Competitive targets points, Advanced plans ahead and Expert tests replies.</small>')
+ const picked=()=>[...modal.querySelectorAll('input:checked')].map(el=>+el.value)
  action(n?'Start game':'Save settings',()=>{
  levels=[0,...Array.from(modal.querySelectorAll('select'),el=>+el.value)]
  save('clubLevels11',JSON.stringify(levels))
@@ -223,9 +238,11 @@ function opponents(n=0){
  }
  })
  const button=modal.lastChild
- if(choose)modal.querySelectorAll('input').forEach(el=>el.onchange=()=>{
- button.disabled=picked().length!==n-1
- button.textContent=button.disabled?'Select '+(n-1)+' rivals':'Start game'
+ button.classList.add('rivalAction')
+ if(n)modal.querySelectorAll('input').forEach(el=>el.onchange=()=>{
+ const remaining=count-picked().length
+ button.disabled=remaining!==0
+ button.textContent=remaining>0?'Choose '+remaining+' more':remaining<0?'Deselect '+(-remaining):'Start game'
  })
 }
 function again(){const data=start(g.scores.length);data.names=g.names;return data}
@@ -257,7 +274,7 @@ $('settings').onclick=function settings(){
  action(g.scores?'Restart this match':'Reset practice board',()=>{show('Start again?','<p>The current table will be reset. Other tables will be kept.</p>');action('Start again',()=>g.scores?opponents(g.scores.length):openGame(slot,fresh()))})
  modal.lastChild.className='wide'
 }
-const rulesHelp=()=>show('Club rules','<p>Tap the table name to switch games. Pass ends your turn without changing your rack. Tap the scores for the move history. Practice lets you play successive turns alone.</p><p>Drag a tile or tap it and then a square. Drag within your rack to slide a letter into place, even during computer turns. You can also tap a letter and then its destination. Tap a draft tile to return it. Tap 1× to zoom around your last square. Swipe to pan or hold a dragged tile near an edge to scroll. Tap 2× for the full board. A blank scores zero.</p><p>The centre star doubles the opening word. Cover it on your first play on an empty board. Later words must connect. The preview shows potential points. Only confirmation checks the club list. If any new word fails, all tiles return, the turn ends and you score zero. Your existing points stay intact.</p>'+labels.map((l,i)=>'<p><span class=diamond style="--c:'+colors[i]+'"></span> '+codes[i]+' · '+l+'</p>').join('')+'<p>Bonuses apply to fresh tiles only. Playing seven tiles adds 50 points after all words and multipliers.</p><p>Play ends when a rack empties with no tiles left to draw, or after two rounds of passes or exchanges. Rack values are deducted. A player who goes out receives the deductions.</p><p>'+clean(listName())+' · '+dictionary.size.toLocaleString()+' entries. '+(privateList?.active?'Your imported list is active.':'Club English is based on SCOWL with British and Indian English additions. Tournament lists may differ.')+'  <a href="credits.txt" target="_blank">Word list credits</a></p>')
+const rulesHelp=()=>show('Club rules','<p>Tap the table name to switch games. Pass ends your turn without changing your rack. Tap the scores for the move history. Practice lets you play successive turns alone.</p><p>Drag a tile or tap it and then a square. Drag within your rack to slide a letter into place, even during computer turns. You can also tap a letter and then its destination. Tap a draft tile to return it. Tap 1× to zoom around your last square. Swipe to pan or hold a dragged tile near an edge to scroll. Tap 2× for the full board. A blank scores zero.</p><p>The centre star doubles the opening word. Cover it on your first play on an empty board. Later words must connect. The preview shows potential points. Only confirmation checks the club list. If any new word fails, all tiles return, the turn ends and you score zero. Your existing points stay intact.</p>'+labels.map((l,i)=>'<p><span class=diamond style="--c:'+colors[i]+'"></span> '+codes[i]+' · '+l+'</p>').join('')+'<p>Bonuses apply to fresh tiles only. Playing seven tiles adds 50 points after all words and multipliers.</p><p>Play ends when a rack empties with no tiles left to draw, or after two rounds of passes or exchanges. Rack values are deducted. A player who goes out receives the deductions.</p><p>'+clean(listName())+' · '+dictionary.size.toLocaleString()+' entries. '+(usingEnable?'ENABLE is an older North American word list.':privateList?.active?'Your imported list is active.':'Club English is based on SCOWL with British and Indian English additions. Tournament lists may differ.')+'  <a href="credits.txt" target="_blank">Word list credits</a></p>')
 function results(){
  let best=Math.max(...g.scores),top=(g.names||people).filter((_,i)=>g.scores[i]===best)
  show(g.end?(top.length>1?'Tie · '+top.join(' & '):top[0]+' wins'):'Scorecard','<p>'+g.scores.map((s,i)=> (g.names||people)[i]+' '+s).join(' · ')+'</p><div id=log>'+g.log.slice().reverse().map(clean).join('<br>')+'</div>')

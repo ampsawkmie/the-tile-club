@@ -31,23 +31,48 @@ function dictionaryStorage(value){
   }
  })
 }
-function selectWords(data){
+let usingEnable=false,enableText
+async function loadWords(data){
+ if(data?.enable){
+  if(!enableText){
+   const response=await fetch('enable.txt?v=130')
+   if(!response.ok)throw Error('ENABLE unavailable')
+   const parsed=parseWords(await response.text())
+   if(parsed.count!==168551)throw Error('Incomplete ENABLE list')
+   enableText=parsed.words
+  }
+  return new Set(enableText.split(' '))
+ }
  const next=data?.active?new Set(data.words.split(' ')):clubWords
  if(data?.active&&(!data.count||next.size!==data.count))throw Error('Incomplete dictionary')
- dictionary=next
- privateList=data||null
+ return next
 }
-function listName(){return privateList?.active?'Imported · '+privateList.name:'Club English'}
+function selectWords(data,next){
+ dictionary=next
+ usingEnable=!!data?.enable
+ privateList=data?.words?data:null
+}
+function listName(){return usingEnable?'ENABLE':privateList?.active?'Imported · '+privateList.name:'Club English'}
 function listPanel(message=''){
  const local=privateList,custom=local?.active
  show('Dictionary','<small>ACTIVE LIST</small><h3>'+clean(listName())+'</h3><p>'+dictionary.size.toLocaleString()+' words · All tables</p>'+
- (!custom?'<p class=fine>Club English uses stricter short-word rules. CH and common abbreviations such as MPH are excluded.</p>':'')+
- '<p>Changes apply to future turns, practice and match reviews. Existing scores and tiles stay in place.</p>'+
+ '<p id=wordStatus role=status>'+clean(message||listWarning)+'</p>'+
+ '<p>Switching lists affects future turns and reviews. Existing tiles and scores stay in place.</p>'+
+ '<h3>Built-in dictionaries</h3>'+
+ '<button class="wide '+(!usingEnable&&!custom?'on':'')+'" id=clubList>Club English'+(!usingEnable&&!custom?' · Active':'')+'</button>'+
+ '<p class=fine>Includes British and Indian English. Uses the fast Wolges engine for stronger rivals.</p>'+
+ '<button class="wide '+(usingEnable?'on':'')+'" id=enableList>ENABLE'+(usingEnable?' · Active':'')+'</button>'+
+ '<p class=fine>168,551 North American word-game entries. Works offline. This older list can miss newer words and includes some offensive terms. Searches may take longer.</p>'+
+ '<h3>Check a disputed word</h3><p class=fine>Open <a href="https://wordjudge.me/?logo=nassc" target="_blank" rel="noopener noreferrer">Word Judge</a> online and choose NASSC. It uses OSPD7 plus seven extra words. This check does not change your game.</p>'+
+ '<h3>Private list</h3>'+
  '<p class=fine>Use a list you have permission to use. Choose a UTF-8 text file with one word per line, 2–15 letters A–Z. The app cannot verify an official edition.</p>'+
  '<input id=wordFile type=file accept=".txt,text/plain" hidden><button class="primary wide" id=pickWords>Choose word list</button>'+
- '<p id=wordStatus role=status>'+clean(message||listWarning)+'</p>'+
  '<p class=fine>Saved only in this browser, separately from backups. Keep your original file for other devices or if browser data is cleared.</p>')
  const picker=$('wordFile'),status=$('wordStatus')
+ $('clubList').disabled=!usingEnable&&!custom
+ $('clubList').onclick=()=>changeList(local?{...local,active:false,enable:false}:null)
+ $('enableList').disabled=usingEnable
+ $('enableList').onclick=()=>changeList({...local,active:false,enable:true})
  $('pickWords').onclick=()=>picker.click()
  picker.onchange=async()=>{
   const file=picker.files[0]
@@ -61,13 +86,13 @@ function listPanel(message=''){
    show('Review import','<h3>'+clean(name)+'</h3><p>'+parsed.count.toLocaleString()+' unique words · '+parsed.duplicates.toLocaleString()+' duplicates removed</p>'+
     '<p>Sample words · '+parsed.words.split(' ',5).join(' · ')+'</p>'+
     (parsed.count<10000?'<p>This is a small list. Players may run out of legal moves quickly.</p>':'')+
-    '<p>This list will replace '+(local?'your saved import':'Club English as the active dictionary')+'. You can switch back to Club English at any time.</p>')
+    '<p>This list will replace '+(local?'your saved import':'the active dictionary')+'. You can switch back to Club English at any time.</p>')
    bookButton('Import and use',()=>changeList({...parsed,name,active:true}))
    bookButton('Cancel',()=>listPanel())
   }catch(e){status.textContent=e.message}
  }
  if(local){
-  bookButton(custom?'Use Club English':'Use '+local.name,()=>changeList({...local,active:!custom}))
+  if(!custom)bookButton('Use '+local.name,()=>changeList({...local,active:true,enable:false}))
   bookButton('Remove imported list',()=>{
    show('Remove list?','<p>Remove '+clean(local.name)+' from this browser and use Club English? You will need the file to import it again.</p>')
    bookButton('Remove list',()=>changeList(null))
@@ -80,26 +105,27 @@ async function changeList(data){
  show('Saving dictionary','<p id=savingList>Updating this browser…</p>')
  const status=$('savingList')
  try{
+  const next=await loadWords(data)
   await dictionaryStorage(data)
-  selectWords(data)
+  selectWords(data,next)
   listWarning=''
   clearTimeout(timer);bot?.terminate();bot=null;busy=false
   if(modal.open&&status.isConnected)listPanel('Dictionary updated.')
   think()
  }catch(e){
-  if(modal.open&&status.isConnected)listPanel('Could not update the dictionary. Check browser storage and try again.')
+  if(modal.open&&status.isConnected)listPanel('Could not load or save this list. Check your connection and device storage.')
  }
 }
 function newSearchWorker(){
- const worker=new Worker('bot.js?v=121')
- if(privateList?.active)worker.postMessage({wordList:privateList.words})
+ const worker=new Worker('bot.js?v=130')
+ if(usingEnable||privateList?.active)worker.postMessage({wordList:usingEnable?enableText:privateList.words})
  return worker
 }
 async function bootClub(){
- try{selectWords(await dictionaryStorage())}
+ try{const data=await dictionaryStorage();selectWords(data,await loadWords(data))}
  catch{listWarning='Could not load local words. Club English is active.'}
  const script=document.createElement('script')
- script.src='game.js?v=121'
+ script.src='game.js?v=130'
  script.onload=()=>{document.getElementById('launch')?.remove();if(listWarning)listPanel();else autoUpdate()}
  script.onerror=()=>{document.body.textContent='Could not load The Tile Club. Reload to retry.'}
  document.body.append(script)
