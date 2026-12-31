@@ -86,7 +86,7 @@ function move(id,t,drag){
  for(let l of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'){let b=document.createElement('button');b.textContent=l;b.onclick=()=>{modal.close();g.hand[id]=l.toLowerCase();move(id,c)};$('alphabet').append(b)}
  return
  }
- let prev=g.draft[i],old=keys().find(k=>g.draft[k]===id);if(old!=null)delete g.draft[old];if(prev!=null&&old==null)back(prev);if(old!=null&&prev!=null)g.draft[old]=prev;g.draft[i]=id}
+ let prev=g.draft[i],old=keys().find(k=>g.draft[k]===id);if(old!=null)delete g.draft[old];if(prev!=null&&old==null)back(prev);if(old!=null&&prev!=null)g.draft[old]=prev;g.draft[i]=id;sound('tile')}
  }else if(s){
  let j=+s.dataset.slot
  if(id==null){if(s.firstChild)sel=j;return render()}
@@ -255,6 +255,7 @@ function home(){
  stopOpponent()
  $('game').hidden=true;$('home').hidden=false
  const rows=collect(),scores=rows.map(r=>r.scores[0])
+ clubSummary(rows)
  const total=scores.reduce((sum,v)=>sum+v,0)
  const best=scores.reduce((v,x)=>Math.max(v,x),-Infinity)
  $('summary').innerHTML=[[scores.length,'Games'],[total,'Your points'],[scores.length?best:'–','Best score']]
@@ -318,6 +319,9 @@ function menu(){
  }
  bookButton('Home',home)
 }
+$('daily').onclick=dailyChallenge
+$('awards').onclick=achievements
+$('cup').onclick=championship
 $('goHome').onclick=home
 $('newGame').onclick=chooseGame
 $('tables').onclick=menu
@@ -329,6 +333,7 @@ $('players').onclick=()=>g.scores?results():menu()
 $('settings').onclick=function settings(){
  show('Game settings','Appearance<div class=row>'+['System','Light','Dark'].map(m=>'<button class="'+(m===mode?'on':'')+'">'+m+'</button>').join('')+'</div><p>Walnut · '+(g.scores?g.scores.length+' players':'Practice')+'</p><p>All tables use the same active dictionary and 50-point bingo bonus.</p>')
  modal.querySelectorAll('.row button').forEach(b=>b.onclick=()=>{mode=b.textContent;theme();save('walnutTheme',mode);settings()})
+ soundSettings()
  bookButton('Install, offline & backup',appPanel)
  bookButton('Dictionary · '+listName(),()=>listPanel())
  bookButton('Club rules',rulesHelp)
@@ -342,7 +347,7 @@ $('settings').onclick=function settings(){
 const rulesHelp=()=>show('Club rules','<p>Tap the table name to switch games. Pass ends your turn without changing your rack. Tap the scores for the move history. Practice lets you play successive turns alone.</p><p>Drag a tile or tap it and then a square. Drag within your rack to slide a letter into place, even during computer turns. You can also tap a letter and then its destination. Tap a draft tile to return it. Tap 1× to zoom around your last square. Swipe to pan or hold a dragged tile near an edge to scroll. Tap 2× for the full board. A blank scores zero.</p><p>The centre star doubles the opening word. Cover it on your first play on an empty board. Later words must connect. The preview shows potential points. Only confirmation checks the club list. If any new word fails, all tiles return, the turn ends and you score zero. Your existing points stay intact.</p>'+labels.map((l,i)=>'<p><span class=diamond style="--c:'+colors[i]+'"></span> '+codes[i]+' · '+l+'</p>').join('')+'<p>Bonuses apply to fresh tiles only. Playing seven tiles adds 50 points after all words and multipliers.</p><p>Play ends when a rack empties with no tiles left to draw, or after two rounds of passes or exchanges. Rack values are deducted. A player who goes out receives the deductions.</p><p>'+clean(listName())+' · '+dictionary.size.toLocaleString()+' entries. '+(usingEnable?'ENABLE is an older North American word list.':privateList?.active?'Your imported list is active.':'Club English is based on SCOWL with British and Indian English additions. Tournament lists may differ.')+'  <a href="credits.txt" target="_blank">Word list credits</a></p>')
 function results(){
  let best=Math.max(...g.scores),top=(g.names||people).filter((_,i)=>g.scores[i]===best)
- show(g.end?(top.length>1?'Tie · '+top.join(' & '):top[0]+' wins'):'Scorecard','<p>'+g.scores.map((s,i)=> (g.names||people)[i]+' '+s).join(' · ')+'</p><div id=log>'+g.log.slice().reverse().map(clean).join('<br>')+'</div>')
+ show(g.end?(top.length>1?'Tie · '+top.join(' & '):top[0]+' wins'):'Scorecard','<p>'+g.scores.map((s,i)=> (g.names||people)[i]+' '+s).join(' · ')+'</p>'+(g.end?matchHonours(g):'')+'<div id=log>'+g.log.slice().reverse().map(clean).join('<br>')+'</div>')
  if(g.end){
   action('Next game',chooseGame)
   bookButton('Rematch',()=>openGame(slot,again()))
@@ -354,8 +359,12 @@ function results(){
  bookButton('Scorebook',()=>book())
  if(!g.end)action('Choose a table',menu)
 }
-function done(tiles,swap){
+function commitTurn(tiles,swap){
  advance(g,tiles,swap);sel=null;render()
+ if(g.end&&g.scores[0]>Math.max(...g.scores.slice(1)))sound('victory')
+}
+function done(tiles,swap){
+ commitTurn(tiles,swap)
  if(g.end)results();else think()
 }
 const opponentDelayMs=15000
@@ -394,7 +403,7 @@ $('play').onclick=()=>{
  action('Confirm move',()=>{
  const tiles=pending(),result=assess(g.grid,tiles)
  if(result.invalid){
-   if(g.scores){advance(g,tiles);render()}
+   if(g.scores)commitTurn(tiles)
    else{recall();g.last=result.invalid+' rejected · 0 points';render()}
    show('Turn lost · 0 points','<p><strong>'+result.invalid+'</strong> is outside the active dictionary. Your tiles have returned to the rack. No points were deducted.</p>')
    const current=g

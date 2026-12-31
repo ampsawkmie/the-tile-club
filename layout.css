@@ -173,3 +173,27 @@ body:has(#home:not([hidden])){display:grid;place-items:center;padding:12px 0}
  #home:has(#resume:not([hidden])) .wide{padding-block:7px}
  #home:has(#resume:not([hidden])) #preferences{margin-top:2px}
 }
+
+#home .homeActions{margin:8px 0 12px}
+.clubLinks{display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--edge);padding:10px 0}
+.clubLinks button{min-width:0;font:bold clamp(12px,3.65vw,15px) Georgia;padding:4px 0;overflow-wrap:anywhere}
+.clubLinks button+button{border-left:1px solid var(--edge)}
+.clubLinks svg{color:var(--gold);margin-bottom:7px}
+.clubLinks small,.badge small{display:block;color:var(--muted);font:12px/1.35 system-ui;margin-top:4px}
+#home h3,#home:has(#resume:not([hidden])) h3{margin-top:12px}
+#home .row{margin-top:8px}
+#home:has(#resume:not([hidden])) .metrics{margin:8px 0 0}
+#home:has(#resume:not([hidden])) .metrics div{padding:5px 0}
+@media(max-width:380px){#home{padding-inline:12px}.clubLinks button{font-size:12px}}
+@media(max-width:340px){.clubLinks button{font-size:11px}}
+.dailyTiles{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:18px 0}
+.dailyTiles>*{aspect-ratio:.83;border-radius:5px}
+.dailyTiles .tile{font:bold clamp(18px,6vw,26px) Georgia;cursor:default}
+#dailyRack .tile{cursor:pointer;touch-action:manipulation}
+#dailyRack .tile:disabled{opacity:.17}
+#feedback{color:var(--gold)}
+.badge{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:8px;padding:12px 0;border-top:1px solid var(--edge)}
+.badge b{font-size:26px}
+progress{display:block;accent-color:var(--gold);width:100%;height:9px;margin:8px 0 0}
+#guess>span:not(.tile){border:1px dashed var(--edge);background:#7b562317}
+#dailyRack button:focus-visible{outline-offset:2px}

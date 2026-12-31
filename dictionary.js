@@ -35,7 +35,7 @@ let usingEnable=false,enableText
 async function loadWords(data){
  if(data?.enable){
   if(!enableText){
-   const response=await fetch('enable.txt?v=141')
+   const response=await fetch('enable.txt?v=150')
    if(!response.ok)throw Error('ENABLE unavailable')
    const parsed=parseWords(await response.text())
    if(parsed.count!==168551)throw Error('Incomplete ENABLE list')
@@ -117,7 +117,7 @@ async function changeList(data){
  }
 }
 function newSearchWorker(){
- const worker=new Worker('bot.js?v=141')
+ const worker=new Worker('bot.js?v=150')
  if(usingEnable||privateList?.active)worker.postMessage({wordList:usingEnable?enableText:privateList.words})
  return worker
 }
@@ -125,7 +125,7 @@ async function bootClub(){
  try{const data=await dictionaryStorage();selectWords(data,await loadWords(data))}
  catch{listWarning='Could not load local words. Club English is active.'}
  const script=document.createElement('script')
- script.src='game.js?v=141'
+ script.src='game.js?v=150'
  script.onload=()=>{document.getElementById('launch')?.remove();if(listWarning)listPanel();else autoUpdate()}
  script.onerror=()=>{document.body.textContent='Could not load The Tile Club. Reload to retry.'}
  document.body.append(script)

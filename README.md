@@ -1,6 +1,12 @@
 # The Tile Club
 A local-first word-board game for two, three or four players. GitHub Pages hosts the static app; matches and private dictionaries stay on the device.
 
+## 1.5.0
+- Solve a seven-letter anagram every day. Any matching Club English word counts. The puzzle changes at local midnight, with up to four hints.
+- The first six finished matches of each calendar month decide the club championship. A win earns three points and shared first earns one. Outright wins break ties, then the leaders share the trophy. Practice and daily challenges are separate.
+- Seven achievements track match milestones, daily puzzles and trophies. Archived matches count retroactively. Full device backups include solved days and the sound setting.
+- Turn tile clicks and victory chimes on or off under Game settings. Both sounds are available offline.
+
 ## 1.4.1
 - The app opens on Home. Resume shows the players, scores and next turn. Other unfinished games are available under Tables.
 - All seven seats have portraits, including offline and on small screens.

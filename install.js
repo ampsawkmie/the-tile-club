@@ -5,10 +5,11 @@ function fullBackup(){
   const state=key===slot?g:loadGame(key)
   if(state)games[key]=state
  }
- return {version:2,savedAt:Date.now(),matches:collect(),games,slot,mode,levels}
+ return {version:2,savedAt:Date.now(),matches:collect(),games,slot,mode,levels,daily:dailyRecord(),muted:read("clubMuted")==="yes"}
 }
 function validateTransfer(data){
  if(data.version===1){validateBackup(data);return data}
+ if(data.daily!==undefined&&!validDaily(data.daily)||data.muted!==undefined&&typeof data.muted!=='boolean')throw Error()
  if(data.version!==2||!tables.includes(data.slot)||!data.games?.[data.slot]||
  !['Light','Dark','System'].includes(data.mode)||!Array.isArray(data.levels)||![4,7].includes(data.levels.length)||
  !data.levels.every(n=>[-2,-1,-0.5,0,1,2].includes(n)))throw Error()
@@ -39,6 +40,8 @@ function restoreTransfer(data){
    const text=JSON.stringify(state)
    changes.set(key,text);changes.set(key+'.recovery',text)
   }
+  if(data.daily)changes.set('clubDaily',JSON.stringify({...data.daily,...dailyRecord()}))
+  if(data.muted!==undefined)changes.set('clubMuted',data.muted?'yes':'no')
   changes.set('clubSlot',data.slot);changes.set('walnutTheme',data.mode);changes.set('clubLevels11',JSON.stringify(data.levels))
  }
  const original=new Map()
@@ -76,7 +79,7 @@ async function reviewTransfer(file){
   })
  }catch{if($('transferError'))$('transferError').textContent='Choose a valid Tile Club JSON backup. No changes made.'}
 }
-const release=141
+const release=150
 let registration,installPrompt,reloading=false
 async function liveRelease(){
    const response=await fetch('index.html?check='+Date.now(),{cache:'no-store'})
@@ -119,7 +122,7 @@ async function prepareOffline(){
 }
 function appPanel(){
  const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone
- show('The Tile Club','<p>Walnut · Version 1.4.1 · 15 seconds per opponent</p><div id=offlineState role=status></div><button class=wide id=updateApp></button>'+
+ show('The Tile Club','<p>Walnut · Version 1.5.0 · 15 seconds per opponent</p><div id=offlineState role=status></div><button class=wide id=updateApp></button>'+
  (installed?'':installPrompt?'<button id=installNow class="primary wide">Install app</button>':'<p>On iPhone or iPad, open this page in Safari, tap Share, then Add to Home Screen. Open the app once while online.</p>')+
  '<h3>Move your games</h3><p>Save your scorebook, boards, racks, draft tiles and settings. Restore the file inside the installed app. Import your private dictionary separately.</p>'+
  '<button class="primary wide" id=fullExport>Save full backup</button><button class=wide id=fullImport>Restore backup</button><input hidden type=file id=transferFile accept=".json,application/json"><p id=transferError role=status></p>')

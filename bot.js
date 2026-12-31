@@ -1,4 +1,4 @@
-importScripts('words.js?v=141','rules.js?v=141')
+importScripts('words.js?v=150','rules.js?v=150')
 let root
 function prepareTrie(){
  root=Object.create(null)
@@ -211,11 +211,11 @@ async function prepareWolges(){
  if(!engineReady)engineReady=(async()=>{
   try{
    if(typeof WebAssembly==='undefined')return false
-   importScripts('engine/wolges_wasm.js?v=141')
+   importScripts('engine/wolges_wasm.js?v=150')
    const controller=new AbortController()
    const timeout=setTimeout(()=>controller.abort(),8000)
    try{
-    const get=async f=>{const r=await fetch(f+'?v=141',{signal:controller.signal});if(!r.ok)throw Error(f);return r.arrayBuffer()}
+    const get=async f=>{const r=await fetch(f+'?v=150',{signal:controller.signal});if(!r.ok)throw Error(f);return r.arrayBuffer()}
     const [wasm,graph]=await Promise.all([get('engine/wolges_wasm_bg.wasm'),get('engine/club.kwg')])
     TileWolges.initSync({module:wasm})
     TileWolges.precache_kwg('club',new Uint8Array(graph))

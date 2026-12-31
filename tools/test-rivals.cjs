@@ -9,8 +9,39 @@ const ctx=vm.createContext({assert,console,clearTimeout,setTimeout:(_,ms)=>asser
  localStorage:{getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)},
  document:{body:el(),getElementById:k=>ui[k]??=el(),createElement:el,addEventListener(){}},
  matchMedia:()=>({matches:false}),fetch:async url=>new Response(readFile(url.split('?')[0]))})
-for(const f of ['install','words','rules','book','dictionary','game'])vm.runInContext(readFile(f+'.js'),ctx)
+for(const f of ['install','words','rules','book','club','dictionary','game'])vm.runInContext(readFile(f+'.js'),ctx)
 vm.runInContext(`
+ assert.equal($('home').hidden,false)
+ const today=dayNumber()
+ for(let day=today;day<today+dailyWords.length;day++){
+  const {answer,letters}=puzzle(day)
+  assert(validSolution(day,answer))
+  assert(!clubWords.has(letters.join('')))
+  assert(!validSolution(day,answer.slice(1)))
+ }
+ const daily={[today]:puzzle(today).answer,[today-1]:puzzle(today-1).answer}
+ assert.equal(dailyStreak(daily,today),2)
+ assert.equal(dailyStreak(daily,today+1),2)
+ assert.equal(dailyStreak(daily,today+2),0)
+ save('clubDaily',JSON.stringify(daily))
+ save('clubMuted','yes')
+ const backup=validateTransfer(fullBackup())
+ assert(backup.muted)
+ assert.equal(backup.daily[today],puzzle(today).answer)
+ assert.throws(()=>validateTransfer({...backup,daily:{[today]:'INVALID!'}}))
+ save('clubDaily','{}')
+ restoreTransfer(backup)
+ assert.equal(dailyRecord()[today],daily[today])
+ const games=Array.from({length:7},(_,i)=>({id:String(i),finished:new Date(2026,0,i+1).getTime(),names:['AS','Nell'],scores:i<3?[300,50]:[40,80],log:['AS · FLOWERS +90 (Bingo!)']}))
+ const [cup]=championships(games.slice().reverse())
+ assert.equal(cup.games.length,6)
+ assert.equal(cup.winners.join(),'AS,Nell')
+ assert.equal(cup.ranking[0].points,9)
+ assert.equal(championships(games.slice(0,5))[0].winners.length,0)
+ const split=championships([...games,{...games[0],finished:new Date(2026,1,1).getTime(),scores:[90,90]}])
+ assert.equal(split.length,2)
+ assert.equal(split[0].ranking[0].points,1)
+ assert.equal(badges(games,daily,[cup]).filter(([, ,n,goal])=>n>=goal).length,5)
  assert.equal(levels.join(), '0,-2,1,2,-0.5,-0.5,-0.5')
  const inputs=people.slice(1).map((_,i)=>({value:i+1,checked:false}))
  modal.querySelectorAll=q=>q==='select'?levels.slice(1).map(value=>({value})):q==='input'?inputs:inputs.filter(el=>el.checked)
@@ -92,7 +123,7 @@ async function test(){
    const m=await play(style,'QARTUIZ',level)
    assert(m[112]&&set.has(Object.values(m).join('')))
   }
-  console.log('Passed: rival choices, rematches, scorebook, saves, dictionary switching and all six ENABLE levels.')
+  console.log('Passed: daily puzzles, backups, championship ties, badges, rival choices, rematches, scorebook, saves, dictionary switching and all six ENABLE levels.')
  }finally{await worker.terminate()}
 }
 test().catch(e=>{console.error(e);process.exitCode=1})
