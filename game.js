@@ -10,15 +10,18 @@ function fresh(){
  return {grid,hand:[...'STAINER'],pile:[...'ONELATIBUCRSEADOMLPYGTIEVFKWHARQ'],score:142,last:'Clara played RIVER   +18',draft:{}}
 }
 
+member=memberSettings()
+applyMember()
 let slot=read('clubSlot')||'walnut2',sel=null,bot=null,timer,busy=false
-if(!['match2','match3','match4','walnut2'].includes(slot))slot='walnut2'
+if(!tables.includes(slot))slot='walnut2'
 function decodeGame(text,key){
  try{
   const s=expandTable(JSON.parse(text||'null'))
   const letters=a=>Array.isArray(a)&&a.every(l=>typeof l==='string'&&/^[a-zA-Z?]?$/.test(l))
   if(!s||!letters(s.grid)||s.grid.length!==225||!letters(s.hand)||s.hand.length!==7||!letters(s.pile)||!s.draft)return null
+  if(key==='shared'?!validShared(s):s.shared!==undefined)return null
   if(key!=='walnut2'){
-   const n=Number(key.slice(-1))
+   const n=s.shared?.length||Number(key.slice(-1))
    if(s.scores?.length!==n||!s.scores.every(Number.isFinite)||!Array.isArray(s.log)||s.others?.length!==n-1||!s.others.every(letters)||!Number.isInteger(s.turn)||s.turn<0||s.turn>=n)return null
   }
   return s
@@ -38,38 +41,40 @@ function persist(){
   if(localStorage.getItem(slot+'.recovery')!==text)localStorage.setItem(slot+'.recovery',text)
  }catch{$('saveAlert').textContent='Storage unavailable. Keep this tab open to retain your progress.'}
 }
-for(const key of ['match2','match3','match4']){
+for(const key of tables.slice(1)){
  const previous=loadGame(key)
  if(previous?.scores){identify(previous);save(key,JSON.stringify(previous));archive(previous)}
 }
 $('saveAlert').onclick=()=>{$('saveAlert').textContent=''}
 let g=loadGame(slot)
 if(!g){slot='walnut2';g=loadGame(slot)||fresh()}
+const hand=()=>g.shared&&g.turn?g.others[g.turn-1]:g.hand
 const keys=()=>Object.keys(g.draft).map(Number)
-const at=i=>g.grid[i]||g.hand[g.draft[i]]
+const at=i=>g.grid[i]||hand()[g.draft[i]]
 const pending=()=>Object.fromEntries(keys().map(i=>[i,at(i)]))
 const check=()=>assess(g.grid,pending(),true)
-const blocked=()=>g.end||g.turn>0
+const blocked=()=>g.end||(!g.shared&&g.turn>0)||!$('handover').hidden
 function tile(l,id){return '<span class="tile '+(id===sel?'selected ':'')+(id!=null?'new':'')+'" '+(id!=null?'data-id="'+id+'"':'')+'>'+l.toUpperCase()+'<small>'+val(l)+'</small></span>'}
 function render(msg){
  if(drag)clear()
  identify(g);persist();archive(g)
- $('players').innerHTML=(g.names||people).slice(0,g.scores?.length||4).map((n,i)=>'<div class="player '+(i===(g.turn||0)?'active':'')+'">'+portrait(n)+'<div class=name>'+n+'<b class=score>'+(g.scores||[g.score,128,156,134])[i]+'</b></div></div>').join('')
+ if(g.shared&&(!$('handover').hidden||!$('home').hidden))return
+ $('players').innerHTML=(g.names||people).slice(0,g.scores?.length||4).map((n,i)=>'<div class="player '+(i===(g.turn||0)?'active':'')+'">'+portrait(n)+'<div class=name>'+clean(displayName(n,g))+'<b class=score>'+(g.scores||[g.score,128,156,134])[i]+'</b></div></div>').join('')
  $('bag').textContent=g.pile.length+' tiles left'
  board.innerHTML=g.grid.map((l,i)=>'<button data-cell="'+i+'" aria-label="'+String.fromCharCode(65+i%15)+(1+Math.floor(i/15))+' '+(at(i)||((i===112?'Centre star, ':'')+(labels[bonus[i]]||'empty')))+'" class="square '+(g.mark?.includes(i)?'mark ':'')+(i in bonus?'bonus m'+(bonus[i]%2?3:2):'')+'" style="--c:'+colors[bonus[i]]+'">'+(at(i)?tile(at(i),g.draft[i]):i in bonus?'<span class="premium p'+bonus[i]+'">'+(i===112?'★':codes[bonus[i]])+'</span>':'')+'</button>').join('')
- rack.innerHTML=g.hand.map((l,i)=>'<button class=slot data-slot="'+i+'" aria-label="'+(l||'Empty')+'">'+(l&&!Object.values(g.draft).includes(i)?tile(l,i).replace('new',''): '')+'</button>').join('')
+ rack.innerHTML=(g.shared&&g.end?[]:hand()).map((l,i)=>'<button class=slot data-slot="'+i+'" aria-label="'+(l||'Empty')+'">'+(l&&!Object.values(g.draft).includes(i)?tile(l,i).replace('new',''): '')+'</button>').join('')
  let v=check()
- $('note').textContent=msg||(sel!=null?'Tap a square for '+g.hand[sel]:keys().length?v.error||v.name+'   +'+v.points:g.last)
+ $('note').textContent=msg||(sel!=null?'Tap a square for '+hand()[sel]:keys().length?v.error||v.name+'   +'+v.points:logText(g.last,g))
  $('play').textContent=g.end?'Game options':v.points?'Play +'+v.points:'Play'
- $('turn').textContent=g.end?'Finished':g.turn?(g.names||people)[g.turn]+'…':g.scores?'Your turn':'Practice'
- $('table').textContent=g.scores?formatName[g.scores.length]+' ▾':'Games ▾'
+ $('turn').textContent=g.end?'Finished':g.shared?'Your turn':g.turn?(g.names||people)[g.turn]+'…':g.scores?'Your turn':'Practice'
+ $('table').textContent=g.shared?'Shared ▾':g.scores?formatName[g.scores.length]+' ▾':'Games ▾'
  for(let id of ['shuffle','recall','swap','pass','play'])$(id).disabled=!!blocked()&&!(g.end&&id==='play')
  if(v.bingo)$('note').textContent='Seven tiles · '+v.name+' +'+v.points
 
 }
-function back(id){if(g.hand[id]&&g.hand[id]!==g.hand[id].toUpperCase())g.hand[id]="?";for(let i of keys())if(g.draft[i]===id)delete g.draft[i]}
+function back(id){if(hand()[id]&&hand()[id]!==hand()[id].toUpperCase())hand()[id]="?";for(let i of keys())if(g.draft[i]===id)delete g.draft[i]}
 function exchange(i,j){
- ;[g.hand[i],g.hand[j]]=[g.hand[j],g.hand[i]]
+ ;[hand()[i],hand()[j]]=[hand()[j],hand()[i]]
  for(let k of keys())g.draft[k]=g.draft[k]===i?j:g.draft[k]===j?i:g.draft[k]
 }
 function move(id,t,drag){
@@ -81,9 +86,9 @@ function move(id,t,drag){
  if(g.grid[i])return render('That tile is already in play')
  if(id==null){if(i in g.draft)back(g.draft[i]);else return render('Select a rack tile first')}
  else{
- if(g.hand[id]==='?'){
+ if(hand()[id]==='?'){
  show('Choose a blank','<div id=alphabet></div>')
- for(let l of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'){let b=document.createElement('button');b.textContent=l;b.onclick=()=>{modal.close();g.hand[id]=l.toLowerCase();move(id,c)};$('alphabet').append(b)}
+ for(let l of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'){let b=document.createElement('button');b.textContent=l;b.onclick=()=>{modal.close();hand()[id]=l.toLowerCase();move(id,c)};$('alphabet').append(b)}
  return
  }
  let prev=g.draft[i],old=keys().find(k=>g.draft[k]===id);if(old!=null)delete g.draft[old];if(prev!=null&&old==null)back(prev);if(old!=null&&prev!=null)g.draft[old]=prev;g.draft[i]=id;sound('tile')}
@@ -172,7 +177,7 @@ document.addEventListener('pointerup',e=>{
   const id=drag.id,dest=target
   clear()
   if(!dest&&!blocked()&&!Object.values(g.draft).includes(id)){
-   sel=id;render('Tap an empty square for '+g.hand[id]);return
+   sel=id;render('Tap an empty square for '+hand()[id]);return
   }
   move(id,dest,true);return
  }
@@ -181,7 +186,7 @@ document.addEventListener('pointerup',e=>{
 document.addEventListener('pointercancel',clear)
 document.addEventListener('lostpointercapture',e=>{if(drag?.p===e.pointerId)clear()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()})
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.open){clear();sel=null;render()}})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.open&&!$('game').hidden){clear();sel=null;render()}})
 $('players').onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();$('players').onclick()}}
 rack.onclick=board.onclick=e=>{
  if(drag||e.detail!==0&&Date.now()<=suppress)return
@@ -191,7 +196,7 @@ rack.onclick=board.onclick=e=>{
 $('zoom').onclick=()=>{let b=board.classList.toggle('big');$('zoom').textContent=b?'2×':'1×';$('zoom').setAttribute('aria-label',b?'Show whole board':'Zoom board')
  win.scrollLeft=b?(focusCell%15+.5)*board.offsetWidth/15-win.clientWidth/2:0
  win.scrollTop=b?(Math.floor(focusCell/15)+.5)*board.offsetHeight/15-win.clientHeight/2:0}
-$('shuffle').onclick=()=>{sel=null;let a=g.hand.map((l,i)=>i).filter(i=>g.hand[i]&&!Object.values(g.draft).includes(i));for(let j=a.length-1;j>0;j--)exchange(a[j],a[Math.floor(Math.random()*(j+1))]);render()}
+$('shuffle').onclick=()=>{sel=null;let a=hand().map((l,i)=>i).filter(i=>hand()[i]&&!Object.values(g.draft).includes(i));for(let j=a.length-1;j>0;j--)exchange(a[j],a[Math.floor(Math.random()*(j+1))]);render()}
 $('recall').onclick=()=>{sel=null;for(let j of Object.values(g.draft))back(j);render()}
 function show(title,content){modal.innerHTML='<button class=close aria-label="Close">×</button><h2>'+title+'</h2>'+content;modal.scrollTop=0;modal.firstChild.onclick=()=>modal.close();if(!modal.open)modal.showModal()}
 function action(text,fn){let b=document.createElement('button');b.className='primary wide';b.textContent=text;b.onclick=()=>{modal.close();fn()};modal.append(b)}
@@ -201,8 +206,9 @@ function stopOpponent(){
 }
 function openGame(k,data){
  stopOpponent()
- $('home').hidden=true;$('game').hidden=false
+ $('home').hidden=true;$('game').hidden=false;$('handover').hidden=true
  sel=null;slot=k;save('clubSlot',k);g=data
+ if(g.shared&&!g.end)handover()
  focusCell=g.mark?.[0]??112;board.classList.remove('big');$('zoom').setAttribute?.('aria-label','Zoom board');$('zoom').textContent='1×';render();think()
 }
 const skillOptions=[[-2,'Beginner'],[-1,'Casual'],[-0.5,'Balanced'],[0,'Competitive'],[1,'Advanced'],[2,'Expert']]
@@ -214,6 +220,8 @@ const tendencies=['',
  'Targets premium squares, especially triple bonuses.',
  'Plays short words to score with as few tiles as possible.']
 function portrait(name){
+ if(name==='AS')return memberFace(member.face)
+ if(/^P[1-4]$/.test(name))return memberFace((member.face+Number(name[1])-1)%5)
  const i=people.indexOf(name)
  if(i>=1&&i<=3)return '<span class="portrait face" style="--x:'+ [0,22.96,32.5,42][i]+'%"></span>'
  const pos={0:'left top',4:'right top',5:'left bottom',6:'right bottom'}
@@ -250,30 +258,31 @@ function opponents(n=0){
  button.textContent=remaining>0?'Choose '+remaining+' more':remaining<0?'Deselect '+(-remaining):'Start game'
  })
 }
-function again(){const data=start(g.scores.length);data.names=g.names;return data}
+function again(){const data=start(g.scores.length);data.names=g.names;if(g.shared)data.shared=g.shared.slice();return data}
 function home(){
  stopOpponent()
- $('game').hidden=true;$('home').hidden=false
+ $('game').hidden=true;$('home').hidden=false;$('handover').hidden=true
+ if(g.shared){rack.innerHTML=board.innerHTML='';$('note').textContent=''}
  const rows=collect(),scores=rows.map(r=>r.scores[0])
  clubSummary(rows)
  const total=scores.reduce((sum,v)=>sum+v,0)
  const best=scores.reduce((v,x)=>Math.max(v,x),-Infinity)
  $('summary').innerHTML=[[scores.length,'Games'],[total,'Your points'],[scores.length?best:'–','Best score']]
   .map(([v,label])=>'<div><strong>'+v.toLocaleString()+'</strong><small>'+label+'</small></div>').join('')
- const active=[2,3,4].map(n=>loadGame('match'+n)).filter(s=>s&&!s.end)
- const current=active.find(s=>'match'+s.scores.length===slot)||active[0]
+ const active=tables.slice(1).map(loadGame).filter(s=>s&&!s.end)
+ const current=active.find(s=>(s.shared?'shared':'match'+s.scores.length)===slot)||active[0]
  const resume=$('resume')
  resume.hidden=!current
  $('newGame').classList.toggle('primary',!current)
  if(current){
   const n=current.scores.length,names=current.names||people
-  const turn=current.turn?clean(names[current.turn])+' to play':'Your turn'
-  resume.innerHTML='Resume '+formatName[n]+'<small>'+turn+'</small><span class="lineup">'+
-   current.scores.map((score,i)=>'<span>'+portrait(names[i])+clean(names[i])+'<b>'+score+'</b></span>').join('')+'</span>'
+  const turn=current.shared?clean(current.shared[current.turn])+' to play':current.turn?clean(names[current.turn])+' to play':'Your turn'
+  resume.innerHTML='Resume '+(current.shared?'Pass & Play':formatName[n])+'<small>'+turn+'</small><span class="lineup">'+
+   current.scores.map((score,i)=>'<span>'+portrait(names[i])+clean(displayName(names[i],current))+'<b>'+score+'</b></span>').join('')+'</span>'
   resume.onclick=()=>{
-   const saved=loadGame('match'+n)
+   const key=current.shared?'shared':'match'+n,saved=loadGame(key)
    if(!saved||saved.end)return home()
-   openGame('match'+n,saved)
+   openGame(key,saved)
   }
  }
  $('tables').textContent=active.length?'Tables · '+active.length+' in progress':'Tables'
@@ -287,12 +296,13 @@ function chooseGame(){
   const k='match'+n,old=loadGame(k),name=formatName[n]
   action(name+' · '+n+' players',()=>{
    if(!old||old.end)return opponents(n)
-   show('Unfinished '+name,'<p>'+old.scores.map((score,i)=>clean((old.names||people)[i])+' '+score).join(' · ')+'</p><p>Starting a new '+name+' will replace this game. Other tables will be kept.</p>')
+   show('Unfinished '+name,'<p>'+old.scores.map((score,i)=>clean(displayName((old.names||people)[i]))+' '+score).join(' · ')+'</p><p>Starting a new '+name+' will replace this game. Other tables will be kept.</p>')
    action('Resume '+name,()=>openGame(k,old))
    bookButton('Set up a replacement',()=>opponents(n))
    bookButton('Other game types',chooseGame)
   })
  }
+ action('Pass & Play',()=>sharedSetup())
  bookButton('Practice board',practice)
 }
 function practice(){openGame('walnut2',loadGame('walnut2')||fresh())}
@@ -307,18 +317,24 @@ function menu(){
   })
   if(old){
    const scores=document.createElement('small')
-   scores.textContent=old.scores.map((v,i)=>(old.names||people)[i]+' '+v).join(' · ')
+   scores.textContent=old.scores.map((v,i)=>displayName((old.names||people)[i])+' '+v).join(' · ')
    modal.lastChild.append(scores)
   }
  }
+ sharedButton()
  bookButton('New game',chooseGame)
  bookButton('Practice board',practice)
  if($('home').hidden&&g.scores){
   bookButton('Scorecard',results)
-  if(!g.end&&!g.turn)bookButton('Pass turn',pass)
+  if(!blocked())bookButton('Pass turn',pass)
  }
  bookButton('Home',home)
 }
+$('identity').onclick=editMember
+$('finishes').onclick=boardCollection
+$('gazette').onclick=()=>gazette()
+$('records').onclick=()=>records()
+$('sharedGame').onclick=()=>sharedSetup()
 $('daily').onclick=dailyChallenge
 $('awards').onclick=achievements
 $('cup').onclick=championship
@@ -327,41 +343,45 @@ $('newGame').onclick=chooseGame
 $('tables').onclick=menu
 $('practice').onclick=practice
 $('preferences').onclick=()=>$('settings').onclick()
-$('book').onclick=()=>book()
+$('book').onclick=()=>g.shared?sharedHistory():book()
 $('table').onclick=menu
 $('players').onclick=()=>g.scores?results():menu()
 $('settings').onclick=function settings(){
- show('Game settings','Appearance<div class=row>'+['System','Light','Dark'].map(m=>'<button class="'+(m===mode?'on':'')+'">'+m+'</button>').join('')+'</div><p>Walnut · '+(g.scores?g.scores.length+' players':'Practice')+'</p><p>All tables use the same active dictionary and 50-point bingo bonus.</p>')
+ show('Game settings','Appearance<div class=row>'+['System','Light','Dark'].map(m=>'<button class="'+(m===mode?'on':'')+'">'+m+'</button>').join('')+'</div><p>'+member.finish+' · '+(g.scores?g.scores.length+' players':'Practice')+'</p><p>All tables use the same active dictionary and 50-point bingo bonus.</p>')
  modal.querySelectorAll('.row button').forEach(b=>b.onclick=()=>{mode=b.textContent;theme();save('walnutTheme',mode);settings()})
  soundSettings()
+ bookButton('Board collection',boardCollection)
  bookButton('Install, offline & backup',appPanel)
  bookButton('Dictionary · '+listName(),()=>listPanel())
  bookButton('Club rules',rulesHelp)
  action('Opponent settings',()=>opponents())
  action('Choose a table',menu)
  if($('home').hidden){
-  action(g.scores?'Restart this match':'Reset practice board',()=>{show('Start again?','<p>The current table will be reset. Other tables will be kept.</p>');action('Start again',()=>g.scores?opponents(g.scores.length):openGame(slot,fresh()))})
+  action(g.scores?'Restart this match':'Reset practice board',()=>{show('Start again?','<p>The current table will be reset. Other tables will be kept.</p>');action('Start again',()=>g.shared?sharedSetup(g.scores.length):g.scores?opponents(g.scores.length):openGame(slot,fresh()))})
   modal.lastChild.className='wide'
  }
 }
 const rulesHelp=()=>show('Club rules','<p>Tap the table name to switch games. Pass ends your turn without changing your rack. Tap the scores for the move history. Practice lets you play successive turns alone.</p><p>Drag a tile or tap it and then a square. Drag within your rack to slide a letter into place, even during computer turns. You can also tap a letter and then its destination. Tap a draft tile to return it. Tap 1× to zoom around your last square. Swipe to pan or hold a dragged tile near an edge to scroll. Tap 2× for the full board. A blank scores zero.</p><p>The centre star doubles the opening word. Cover it on your first play on an empty board. Later words must connect. The preview shows potential points. Only confirmation checks the club list. If any new word fails, all tiles return, the turn ends and you score zero. Your existing points stay intact.</p>'+labels.map((l,i)=>'<p><span class=diamond style="--c:'+colors[i]+'"></span> '+codes[i]+' · '+l+'</p>').join('')+'<p>Bonuses apply to fresh tiles only. Playing seven tiles adds 50 points after all words and multipliers.</p><p>Play ends when a rack empties with no tiles left to draw, or after two rounds of passes or exchanges. Rack values are deducted. A player who goes out receives the deductions.</p><p>'+clean(listName())+' · '+dictionary.size.toLocaleString()+' entries. '+(usingEnable?'ENABLE is an older North American word list.':privateList?.active?'Your imported list is active.':'Club English is based on SCOWL with British and Indian English additions. Tournament lists may differ.')+'  <a href="credits.txt" target="_blank">Word list credits</a></p>')
 function results(){
- let best=Math.max(...g.scores),top=(g.names||people).filter((_,i)=>g.scores[i]===best)
- show(g.end?(top.length>1?'Tie · '+top.join(' & '):top[0]+' wins'):'Scorecard','<p>'+g.scores.map((s,i)=> (g.names||people)[i]+' '+s).join(' · ')+'</p>'+(g.end?matchHonours(g):'')+'<div id=log>'+g.log.slice().reverse().map(clean).join('<br>')+'</div>')
+ let best=Math.max(...g.scores),top=(g.names||people).filter((_,i)=>g.scores[i]===best).map(id=>clean(displayName(id,g)))
+ show(g.end?(top.length>1?'Tie · '+top.join(' & '):top[0]+' wins'):'Scorecard','<p>'+g.scores.map((s,i)=>clean(displayName((g.names||people)[i],g))+' '+s).join(' · ')+'</p>'+(g.end&&!g.shared?matchHonours(g):'')+'<div id=log>'+g.log.slice().reverse().map(line=>clean(logText(line,g))).join('<br>')+'</div>')
  if(g.end){
   action('Next game',chooseGame)
   bookButton('Rematch',()=>openGame(slot,again()))
   bookButton('Exit to home',home)
   modal.append($('log'))
  }
- if(g.end)bookButton("Review & practise",()=>review(record(g),results))
- if(g.end)bookButton('Full scorecard & replay',()=>card(record(g),()=>book(g.scores.length)))
- bookButton('Scorebook',()=>book())
+ if(g.end&&!g.shared)bookButton("Review & practise",()=>review(record(g),results))
+ if(g.end)bookButton('Full scorecard & replay',()=>card(record(g),g.shared?sharedHistory:()=>book(g.scores.length)))
+ if(g.shared)bookButton('Pass & Play history',sharedHistory)
+ else bookButton('Scorebook',()=>book())
  if(!g.end)action('Choose a table',menu)
 }
 function commitTurn(tiles,swap){
- advance(g,tiles,swap);sel=null;render()
- if(g.end&&g.scores[0]>Math.max(...g.scores.slice(1)))sound('victory')
+ advance(g,tiles,swap);sel=null
+ if(g.shared&&!g.end)handover()
+ render()
+ if(g.end&&(g.shared||g.scores[0]>Math.max(...g.scores.slice(1))))sound('victory')
 }
 function done(tiles,swap){
  commitTurn(tiles,swap)
@@ -369,7 +389,7 @@ function done(tiles,swap){
 }
 const opponentDelayMs=15000
 function think(){
- if(!$('home').hidden||!g.turn||g.end||busy)return
+ if(g.shared||!$('home').hidden||!g.turn||g.end||busy)return
  busy=true
  timer=setTimeout(()=>{
  function fail(){busy=false;bot?.terminate();bot=null;show('Opponent paused','<p>Your game is saved. Reconnect and try again.</p>');action('Retry',think);action('Other tables',menu)}
@@ -412,7 +432,7 @@ $('play').onclick=()=>{
    return
  }
  if(g.scores)return done(tiles)
- for(let i of keys()){let j=g.draft[i];g.grid[i]=g.hand[j];g.hand[j]=g.pile.shift()||''}
+ for(let i of keys()){let j=g.draft[i];g.grid[i]=hand()[j];hand()[j]=g.pile.shift()||''}
  g.mark=keys();g.draft={};g.score+=v.points;g.last='You played '+v.name+'   +'+v.points;render()
  })
 }
@@ -420,11 +440,18 @@ $('swap').onclick=()=>{
  if(keys().length)return render('Recall your tiles before swapping')
  sel=null;render()
  let a=new Set()
- show('Exchange tiles','<p>'+(g.pile.length?'Choose tiles to exchange. This uses your turn.':'The bag is empty.')+'</p><div class=row>'+g.hand.map(l=>'<button>'+l+'</button>').join('')+'</div>')
+ show('Exchange tiles','<p>'+(g.pile.length?'Choose tiles to exchange. This uses your turn.':'The bag is empty.')+'</p><div class=row>'+hand().map(l=>'<button>'+l+'</button>').join('')+'</div>')
  let swapButton
- modal.querySelectorAll('.row button').forEach((b,i)=>b.onclick=()=>{if(!g.hand[i])return;if(a.has(i))a.delete(i);else if(a.size<g.pile.length)a.add(i);b.classList.toggle('on',a.has(i));swapButton.disabled=!a.size;swapButton.textContent='Swap '+a.size})
- action('Swap 0',()=>{if(g.scores)return done({},[...a]);for(let j of a){g.pile.push(g.hand[j]);g.hand[j]=g.pile.shift()}g.last='Exchanged '+a.size+' tiles';render()});swapButton=modal.lastChild;swapButton.disabled=true
+ modal.querySelectorAll('.row button').forEach((b,i)=>b.onclick=()=>{if(!hand()[i])return;if(a.has(i))a.delete(i);else if(a.size<g.pile.length)a.add(i);b.classList.toggle('on',a.has(i));swapButton.disabled=!a.size;swapButton.textContent='Swap '+a.size})
+ action('Swap 0',()=>{if(g.scores)return done({},[...a]);for(let j of a){g.pile.push(hand()[j]);hand()[j]=g.pile.shift()}g.last='Exchanged '+a.size+' tiles';render()});swapButton=modal.lastChild;swapButton.disabled=true
  if(g.scores){action('Pass turn',pass);modal.lastChild.className='wide'}
 }
-render()
+$('handover').hidden=true
+if(!g.shared)render()
 home()
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&g.shared&&!g.end&&!$('game').hidden){
+  if(modal.open)modal.close()
+  handover()
+ }
+})

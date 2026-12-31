@@ -115,11 +115,11 @@ function championship(){
  const count=cup?.games.length||0
  let body='<h3>'+seasonTitle(month)+' · '+count+' / '+cupLength+' games</h3>'+
   '<progress value="'+count+'" max="'+cupLength+'"></progress>'
- if(cup?.winners.length)body+='<h3 class=winner>🏆 '+cup.winners.join(' & ')+ (cup.winners.length===1?' · Champion':' · Champions')+'</h3><p>The next cup opens next month.</p>'
- if(cup)body+='<table class=ledger><tr><th>Player</th><th>Games</th><th>Wins</th><th>Pts</th></tr>'+cup.ranking.map(p=>'<tr><td>'+p.name+'</td><td>'+p.played+'</td><td>'+p.wins+'</td><td><b>'+p.points+'</b></td></tr>').join('')+'</table>'
- body+='<p>The first six matches you finish each month count, across all tables. Earn 3 points for a win or 1 for a shared first. Outright wins break ties. Still tied? Share the trophy.</p>'
+ if(cup?.winners.length)body+='<h3 class=winner>🏆 '+cup.winners.map(id=>clean(displayName(id))).join(' & ')+ (cup.winners.length===1?' · Champion':' · Champions')+'</h3><p>The next cup opens next month.</p>'
+ if(cup)body+='<table class=ledger><tr><th>Player</th><th>Games</th><th>Wins</th><th>Pts</th></tr>'+cup.ranking.map(p=>'<tr><td>'+clean(displayName(p.name))+'</td><td>'+p.played+'</td><td>'+p.wins+'</td><td><b>'+p.points+'</b></td></tr>').join('')+'</table>'
+ body+='<p>The first six matches you finish each month count, against computer rivals. Earn 3 points for a win or 1 for a shared first. Outright wins break ties. Still tied? Share the trophy.</p>'
  const past=cups.filter(c=>c.key<month&&c.winners.length)
- if(past.length)body+='<h3>Trophy cabinet</h3>'+past.map(c=>'<p>🏆 '+seasonTitle(c.key)+' · '+c.winners.join(' & ')+'</p>').join('')
+ if(past.length)body+='<h3>Trophy cabinet</h3>'+past.map(c=>'<p>🏆 '+seasonTitle(c.key)+' · '+c.winners.map(id=>clean(displayName(id))).join(' & ')+'</p>').join('')
  show('Club championship',body)
  if(!cup?.winners.length){action('New game',chooseGame);bookButton('Saved tables',menu)}
  bookButton('Match history',()=>book(0,'History',2))
@@ -169,7 +169,7 @@ function matchHonours(game){
  const lines=[]
  if(cup){
   const round=cup.games.findIndex(r=>r.id===game.matchId)+1
-  lines.push(round===cupLength?'🏆 '+seasonTitle(cup.key)+' · '+cup.winners.join(' & '):'Club cup · Game '+round+' of '+cupLength)
+  lines.push(round===cupLength?'🏆 '+seasonTitle(cup.key)+' · '+cup.winners.map(id=>clean(displayName(id))).join(' & '):'Club cup · Game '+round+' of '+cupLength)
  }
  if(earned.length&&rows[0]?.id===game.matchId)lines.push('★ '+earned.map(([name])=>name).join(' · '))
  return lines.length?'<p class=winner>'+lines.join('<br>')+'</p>':''

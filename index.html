@@ -114,27 +114,29 @@ nav{gap:2px}nav button{font-size:13px}#play{flex:1.7;padding-inline:2px;font-siz
 #scrub{width:100%;accent-color:#aa7b37}
 .reviewMetrics,.opportunity{display:flex;align-items:center;gap:10px}.reviewMetrics{justify-content:space-around;border-block:1px solid var(--edge);padding:14px 0;text-align:center;font-size:13px}.reviewMetrics strong{display:block;font: bold 25px Georgia;margin-bottom:4px}.opportunity{padding:12px;text-align:left}.opportunity span{flex:1;overflow-wrap:anywhere}.letters{text-align:center;letter-spacing:.12em;font:bold 22px Georgia;overflow-wrap:anywhere;padding:12px 0}#mini .recent,#mini .placed{text-transform:none}
 dialog h3,dialog .wide{overflow-wrap:anywhere}
-</style><link rel="stylesheet" href="layout.css?v=150">
-<div id="launch"><img src="./icon-192.png" alt="" width="96" height="96"><strong>The Tile Club</strong><small>W A L N U T</small></div><section id="home" hidden>
-<img src="icon-192.png" width="68" height="68" alt="">
+</style><link rel="stylesheet" href="layout.css?v=160">
+<div id="launch"><img src="./icon-192.png" alt="" width="96" height="96"><strong>The Tile Club</strong><small>W O R D   C L U B</small></div><section id="home" hidden>
 <h1>The Tile Club</h1>
+<button id="identity" aria-label="Edit profile"></button>
 <div class="metrics" id="summary"></div>
 <button class="primary wide" id="resume" hidden></button>
-<button class="primary wide" id="newGame">New game</button>
+<div class="row startRow"><button class="primary" id="newGame">New game</button><button id="sharedGame">Pass &amp; Play</button></div>
 <div class="row homeActions"><button id="tables">Tables</button><button id="practice">Practice board</button></div>
 <div class="clubLinks">
 <button id="daily"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5"/></svg>Daily challenge<small id="dailyStatus"></small></button>
 <button id="cup"><svg viewBox="0 0 24 24"><path d="M6 3h12v5c0 10-12 10-12 0ZM6 5H2q0 7 5 7m11-7h4q0 7-5 7m-5 3v6m-5 0h10"/></svg>Championship<small id="cupStatus"></small></button>
 <button id="awards"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="7"/><path d="m8 15-2 7 6-3 6 3-2-7M12 5l1 3h3l-2.5 2 1 3-2.5-2-2.5 2 1-3L8 8h3Z"/></svg>Achievements<small id="awardStatus"></small></button>
 </div>
+<button id="gazette">The Club Gazette <span>›</span></button>
 <h3>Scorebook</h3>
 <div class="row"><button id="points">Points scored</button><button id="league">League tables</button></div>
-<button class="wide" id="history">Match history</button>
+<div class=row><button id="history">Match history</button><button id="records">Records &amp; rivals</button></div>
+<button class=wide id="finishes">Board collection</button>
 <button id="preferences">Game settings</button>
-</section><main id="game"><header><button id="book" aria-label="Scorebook"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15M5 9l4 1m-4 3 4 1m6-4 4-1m-4 5 4-1"/></svg></button><h1><button id="goHome" aria-label="The Tile Club home">The Tile Club</button></h1><button id="settings" aria-label="Game settings">⚙</button></header>
+</section><section id=handover hidden><h2>Pass the device to</h2><strong id=recipient></strong><p>Keep your tiles private. Reveal your rack when you are ready.</p><button class="primary wide" id=reveal>Reveal rack</button><button class=wide id=leaveShared>Save and exit</button></section><main id="game" hidden><header><button id="book" aria-label="Scorebook"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15M5 9l4 1m-4 3 4 1m6-4 4-1m-4 5 4-1"/></svg></button><h1><button id="goHome" aria-label="The Tile Club home">The Tile Club</button></h1><button id="settings" aria-label="Game settings">⚙</button></header>
 <section id="players" role="button" tabindex="0" aria-label="Open scorecard"></section><div class=bar><button id=table>Games</button><span id=turn class=tag>Your turn</span><span id=bag></span><button id=zoom aria-label="Zoom board">1×</button></div>
 <div id=window><div id=board></div></div><div id=note aria-live=polite></div><div id=rack></div>
 <nav><button id=shuffle><svg viewBox="0 0 24 24"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3"/></svg>Shuffle</button>
 <button id=recall><svg viewBox="0 0 24 24"><path d="M3 9a9 9 0 1 1 1 9M3 3v6h6"/></svg>Recall</button>
 <button id=swap><svg viewBox="0 0 24 24"><path d="M3 7h18l-4-4M21 17H3l4 4"/></svg>Swap</button><button id=pass><svg viewBox="0 0 24 24"><path d="M5 5l11 7-11 7zM20 5v14"/></svg>Pass</button><button class=primary id=play>Play</button></nav></main>
-<div id=saveAlert role=status></div><dialog id=modal></dialog><script src="install.js?v=150"></script><script src="words.js?v=150"></script><script src="rules.js?v=150"></script><script src="book.js?v=150"></script><script src="review.js?v=150"></script><script src="club.js?v=150"></script><script src="dictionary.js?v=150"></script></html>
+<div id=saveAlert role=status></div><dialog id=modal></dialog><script src="install.js?v=160"></script><script src="words.js?v=160"></script><script src="rules.js?v=160"></script><script src="book.js?v=160"></script><script src="review.js?v=160"></script><script src="members.js?v=160"></script><script src="club.js?v=160"></script><script src="dictionary.js?v=160"></script></html>

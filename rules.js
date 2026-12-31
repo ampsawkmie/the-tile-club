@@ -43,16 +43,16 @@ function assess(grid,tiles,preview=false){
  const rows=[...lines.values()]
  if(!rows.some(w=>a.every(j=>w.includes(j))))return {error:'Use one line with no gaps'}
  if(!first&&!rows.some(w=>w.some(i=>grid[i])))return {error:'Connect to an existing word'}
- let points=0,names=[]
+ let points=0,names=[],wordScores=[]
  for(let w of rows){
  let m=1,total=0
  const name=w.map(get).join('').toUpperCase()
  if(!preview&&!dictionary.has(name))return {invalid:name,error:name+' is outside the club list'}
  for(let i of w){let b=grid[i]?undefined:bonus[i];if(b===0)m*=2;if(b===3)m*=3;total+=val(get(i))*(b===1?3:b===2?2:1)}
- points+=m*total;names.push(name)
+ points+=m*total;names.push(name);if(preview)wordScores.push([name,m*total])
  }
  const bingo=a.length===7
- return {points:points+(bingo?50:0),bingo,name:names.join(' · ')}
+ return {wordScores,points:points+(bingo?50:0),bingo,name:names.join(' · ')}
 }
 function mix(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function bagTiles(){return [...[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((l,i)=>l.repeat([9,2,2,4,12,2,3,2,9,1,1,4,2,6,8,2,1,6,4,6,4,2,2,1,2,1][i])).join(''),'?','?']}
@@ -64,7 +64,7 @@ function start(n){
 const people=['AS','Arthur','Clara','Felix','Mira','Hugo','Nell']
 function advance(s,tiles,swap=[]){
  const t=s.turn,h=t?s.others[t-1]:s.hand,who=(s.names||people)[t],keys=Object.keys(tiles)
- if(!t)(s.racks??={})[s.log.length]=h.filter(Boolean).map(l=>l===l.toUpperCase()?l:"?").join("")
+ if(!t&&!s.shared)(s.racks??={})[s.log.length]=h.filter(Boolean).map(l=>l===l.toUpperCase()?l:"?").join("")
  let text=who+' passed'
  if(keys.length){
  let v=assess(s.grid,tiles)
@@ -98,8 +98,9 @@ function advance(s,tiles,swap=[]){
 
 // Move a tile by insertion, keeping the board tied to the same letters.
 function slide(s,from,to){
- const order=s.hand.map((_,i)=>i)
+ const rack=s.shared&&s.turn?s.others[s.turn-1]:s.hand
+ const order=rack.map((_,i)=>i)
  order.splice(to,0,order.splice(from,1)[0])
- s.hand=order.map(i=>s.hand[i])
+ rack.splice(0,rack.length,...order.map(i=>rack[i]))
  for(const i of Object.keys(s.draft))s.draft[i]=order.indexOf(s.draft[i])
 }

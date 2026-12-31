@@ -197,3 +197,50 @@ body:has(#home:not([hidden])){display:grid;place-items:center;padding:12px 0}
 progress{display:block;accent-color:var(--gold);width:100%;height:9px;margin:8px 0 0}
 #guess>span:not(.tile){border:1px dashed var(--edge);background:#7b562317}
 #dailyRack button:focus-visible{outline-offset:2px}
+
+/* Member card and club rooms */
+#home{padding-block:16px}
+#identity{display:flex;align-items:center;text-align:left;gap:10px;width:100%;padding:9px 2px 0}
+#identity .portrait{width:40px;margin:0;flex-shrink:0}
+#identity small{display:block;font:12px system-ui;color:var(--muted);overflow-wrap:anywhere}
+#identity>span:last-child{margin-left:auto;color:var(--gold);white-space:nowrap;font-size:14px}
+#home .metrics{margin:10px 0 0}
+#home .metrics div{padding-block:6px}
+#home .startRow button{font:bold 17px Georgia}
+#gazette{width:100%;font:bold 22px Georgia;letter-spacing:-.6px;border-bottom:3px double var(--edge);padding:11px 0}
+#gazette span{color:var(--gold);float:right}
+#home h3{margin-top:8px}
+#home .row button,#home #finishes{padding:7px 2px}
+#preferences{margin-top:2px}
+.memberFace{background-image:url(members.jpg)}
+.faceChoices{display:flex;justify-content:space-between;margin:12px 0}
+.faceChoices button,.rivalGrid button{border:2px solid transparent;padding:4px;border-radius:10px}
+.faceChoices .portrait{width:clamp(33px,10vw,47px)}
+.faceChoices [aria-pressed=true],.finish[aria-pressed=true],.rivalGrid [aria-pressed=true]{border-color:var(--gold);background:var(--light)}
+.field{display:block;width:100%;padding:10px;border:1px solid var(--edge);border-radius:8px;font:17px Georgia;color:inherit;background:var(--light);margin:6px 0 14px;user-select:text;-webkit-user-select:text}
+.field[hidden]{display:none}
+.rivalGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.rivalGrid .portrait{width:40px;margin-bottom:4px}
+.paper{text-align:center;background:#f9ebcc;color:#362115;padding:16px 12px;border-block:4px double #5a3b22}
+.paper small{font:11px system-ui;letter-spacing:.12em}
+.paper h3{font:bold 27px/1 Georgia;margin:16px 0 8px;letter-spacing:-.6px}
+.paper h4{border-top:1px solid #936f46;padding-top:14px;font-style:italic;margin-bottom:0}
+#modal .paper p{color:#4d321d;overflow-wrap:anywhere}
+.paper button{min-height:40px}
+#handover:not([hidden]){position:fixed;inset:0;background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px}
+#handover strong{font:bold clamp(30px,8vw,48px) Georgia;color:var(--gold);overflow-wrap:anywhere;max-width:100%}
+#handover .wide,#handover p{flex:none;max-width:320px}
+.lineup>span,.player,.match b{min-width:0}
+.lineup>span,.name,.match b,.ledger td,.ledger th,.entry b{overflow-wrap:anywhere}
+.name{white-space:normal}
+#game[data-finish=Mahogany],.finish[data-finish=Mahogany]{--wood:#512119;--felt:#112f3a;--line:#638481;--edge:#b88754}
+#game[data-finish=Rosewood],.finish[data-finish=Rosewood]{--wood:#441b28;--felt:#33243f;--line:#9c798e;--edge:#cc926d}
+#game[data-finish=Ivory],.finish[data-finish=Ivory]{--wood:#43403a;--felt:#173c3d;--line:#71938b;--edge:#d2b98e}
+.light #game[data-finish=Mahogany],.light .finish[data-finish=Mahogany]{--wood:#dda082;--felt:#b2d4ce;--line:#497c76;--edge:#855232}
+.light #game[data-finish=Rosewood],.light .finish[data-finish=Rosewood]{--wood:#e9b2a5;--felt:#dcc4d7;--line:#815a73;--edge:#9a5b51}
+.light #game[data-finish=Ivory],.light .finish[data-finish=Ivory]{--wood:#fff6dc;--felt:#bdd2d7;--line:#688e94;--edge:#907747}
+.finish{display:flex;align-items:center;gap:12px;text-align:left;padding:10px}
+.finish span{flex:none;width:66px;height:50px;border:1px solid var(--edge);border-radius:5px;background:url(wood.svg),var(--wood);padding:8px}
+.finish span:after{content:"";display:block;height:100%;background:repeating-linear-gradient(0deg,var(--line) 0 1px,transparent 1px 11px),repeating-linear-gradient(90deg,var(--line) 0 1px,var(--felt) 1px 12px)}
+.finish small{margin:0 0 0 auto;text-align:right;max-width:36%;color:var(--muted)}
+.finish:disabled{opacity:.8}

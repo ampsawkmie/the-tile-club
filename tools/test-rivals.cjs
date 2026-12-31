@@ -9,7 +9,7 @@ const ctx=vm.createContext({assert,console,clearTimeout,setTimeout:(_,ms)=>asser
  localStorage:{getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)},
  document:{body:el(),getElementById:k=>ui[k]??=el(),createElement:el,addEventListener(){}},
  matchMedia:()=>({matches:false}),fetch:async url=>new Response(readFile(url.split('?')[0]))})
-for(const f of ['install','words','rules','book','club','dictionary','game'])vm.runInContext(readFile(f+'.js'),ctx)
+for(const f of ['install','words','rules','book','members','club','dictionary','game'])vm.runInContext(readFile(f+'.js'),ctx)
 vm.runInContext(`
  assert.equal($('home').hidden,false)
  const today=dayNumber()
@@ -42,6 +42,47 @@ vm.runInContext(`
  assert.equal(split.length,2)
  assert.equal(split[0].ranking[0].points,1)
  assert.equal(badges(games,daily,[cup]).filter(([, ,n,goal])=>n>=goal).length,5)
+ assert(validMember({...member,name:'Anne Marie',face:4}))
+ assert(!validMember({...member,name:'arthur'}))
+ assert.equal(weekStart(new Date(2026,1,1)),new Date(2026,0,26).getTime())
+ const local=start(3)
+ local.names=['P1','P2','P3'];local.shared=['Anne Marie','Ben','Cleo'];local.turn=1
+ local.others[0]=[...'CATXQWE']
+ openGame('shared',local)
+ assert.equal($('handover').hidden,false)
+ assert.equal(rack.innerHTML,'')
+ assert(!busy)
+ $('reveal').onclick()
+ assert.equal(hand().join(''),'CATXQWE')
+ const host=g.hand.join('')
+ slide(g,3,4)
+ assert.equal(g.hand.join(''),host)
+ assert.equal(hand().join(''),'CATQXWE')
+ g.draft={112:0,113:1,114:2}
+ done(pending())
+ assert.equal(g.scores[1],10)
+ assert.equal(g.turn,2)
+ assert.equal(rack.innerHTML,'')
+ assert.equal($('recipient').textContent,'Cleo')
+ assert.equal(again().shared.join(),local.shared.join())
+ validateTransfer(fullBackup())
+ assert(!decodeGame(JSON.stringify(g),'match3'))
+ for(let i=0;i<6;i++){$('reveal').onclick();done({})}
+ assert.equal(collect(true).length,1)
+ assert.equal(collect().length,0)
+ validateTransfer(fullBackup())
+ const testGame=start(2)
+ testGame.names=['AS','Arthur'];testGame.turn=0;testGame.hand=[...'CATXQWE'];testGame.draft={112:0,113:1,114:2}
+ advance(testGame,{112:'C',113:'A',114:'T'})
+ const resultsForTest=highlights([record(testGame)])
+ assert.equal(resultsForTest['Highest scoring word'].value,10)
+ assert.equal(resultsForTest['Longest word'].value,3)
+ const cross=Array(225).fill('')
+ cross[111]='A';cross[97]='I'
+ const words=assess(cross,{112:'T'},true)
+ assert.equal(words.wordScores.length,2)
+ assert.equal(words.points,words.wordScores.reduce((v,x)=>v+x[1],0))
+ home()
  assert.equal(levels.join(), '0,-2,1,2,-0.5,-0.5,-0.5')
  const inputs=people.slice(1).map((_,i)=>({value:i+1,checked:false}))
  modal.querySelectorAll=q=>q==='select'?levels.slice(1).map(value=>({value})):q==='input'?inputs:inputs.filter(el=>el.checked)

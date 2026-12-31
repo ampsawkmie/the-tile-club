@@ -1,6 +1,12 @@
 # The Tile Club
 A local-first word-board game for two, three or four players. GitHub Pages hosts the static app; matches and private dictionaries stay on the device.
 
+## 1.6.0
+- Edit your display name, portrait and title on Home. Your club history follows the profile.
+- The Club Gazette updates throughout the week, beginning Monday in local time. Browse earlier editions, personal records and head-to-head results against each rival.
+- Pass & Play supports two to four people on one device. Reveal a rack after passing the device. The separate shared table has its own history and does not count toward club records or cups. Full backups include the profile, shared games and racks. Keep backup files private.
+- Choose Walnut or Mahogany. Finish a club match for Rosewood and solve three daily challenges for Ivory. All four finishes follow the light or dark setting.
+
 ## 1.5.0
 - Solve a seven-letter anagram every day. Any matching Club English word counts. The puzzle changes at local midnight, with up to four hints.
 - The first six finished matches of each calendar month decide the club championship. A win earns three points and shared first earns one. Outright wins break ties, then the leaders share the trophy. Practice and daily challenges are separate.
