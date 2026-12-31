@@ -28,6 +28,12 @@ vm.runInContext(`
   const entry=record(g)
   validateBackup({version:1,matches:[entry]})
   assert.equal(stats([entry]).length,count)
+  home()
+  assert.equal($('resume').hidden,false)
+  assert($('resume').innerHTML.includes('Resume '+formatName[count]))
+  assert.equal(($('resume').innerHTML.match(/portrait /g)||[]).length,count)
+  $('resume').onclick()
+  assert.equal(g.matchId,entry.id)
   g.turn=0
   g.scores[0]=100
   g.dry=count*2-1
@@ -36,6 +42,7 @@ vm.runInContext(`
   assert.equal($('play').textContent,'Game options')
   home()
   assert.equal($('game').hidden,true)
+  assert.equal($('resume').hidden,true)
   assert.equal(collect().length,count-1)
   assert($('summary').innerHTML.includes('Your points'))
   $('points').onclick()

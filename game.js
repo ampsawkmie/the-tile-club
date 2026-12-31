@@ -216,8 +216,8 @@ const tendencies=['',
 function portrait(name){
  const i=people.indexOf(name)
  if(i>=1&&i<=3)return '<span class="portrait face" style="--x:'+ [0,22.96,32.5,42][i]+'%"></span>'
- if(i<1)return '<span class="portrait">AS</span>'
- return '<span class="portrait monogram rival'+i+'" aria-hidden="true">'+name[0]+'</span>'
+ const pos={0:'left top',4:'right top',5:'left bottom',6:'right bottom'}
+ return '<span class="portrait cameo" aria-hidden="true" style="--pos:'+pos[i]+'"></span>'
 }
 let levels
 try{levels=JSON.parse(read('clubLevels11'))}catch{}
@@ -259,7 +259,22 @@ function home(){
  const best=scores.reduce((v,x)=>Math.max(v,x),-Infinity)
  $('summary').innerHTML=[[scores.length,'Games'],[total,'Your points'],[scores.length?best:'–','Best score']]
   .map(([v,label])=>'<div><strong>'+v.toLocaleString()+'</strong><small>'+label+'</small></div>').join('')
- const active=[2,3,4].filter(n=>{const s=loadGame('match'+n);return s&&!s.end})
+ const active=[2,3,4].map(n=>loadGame('match'+n)).filter(s=>s&&!s.end)
+ const current=active.find(s=>'match'+s.scores.length===slot)||active[0]
+ const resume=$('resume')
+ resume.hidden=!current
+ $('newGame').classList.toggle('primary',!current)
+ if(current){
+  const n=current.scores.length,names=current.names||people
+  const turn=current.turn?clean(names[current.turn])+' to play':'Your turn'
+  resume.innerHTML='Resume '+formatName[n]+'<small>'+turn+'</small><span class="lineup">'+
+   current.scores.map((score,i)=>'<span>'+portrait(names[i])+clean(names[i])+'<b>'+score+'</b></span>').join('')+'</span>'
+  resume.onclick=()=>{
+   const saved=loadGame('match'+n)
+   if(!saved||saved.end)return home()
+   openGame('match'+n,saved)
+  }
+ }
  $('tables').textContent=active.length?'Tables · '+active.length+' in progress':'Tables'
  $('points').onclick=()=>book(0,'Players')
  $('league').onclick=()=>book(rows[0]?.names.length||4,'League')
@@ -402,5 +417,5 @@ $('swap').onclick=()=>{
  action('Swap 0',()=>{if(g.scores)return done({},[...a]);for(let j of a){g.pile.push(g.hand[j]);g.hand[j]=g.pile.shift()}g.last='Exchanged '+a.size+' tiles';render()});swapButton=modal.lastChild;swapButton.disabled=true
  if(g.scores){action('Pass turn',pass);modal.lastChild.className='wide'}
 }
-if(!read('clubSlot')||g.end){render();home()}
-else openGame(slot,g)
+render()
+home()

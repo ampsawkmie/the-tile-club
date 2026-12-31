@@ -80,7 +80,7 @@ button:active:not(:disabled,.square,.slot){filter:brightness(.88)}
  #zoom{min-width:39px}
 }
 @media(max-height:595px) and (orientation:portrait){
- .player .portrait{display:none}
+ #players .portrait{width:25px}
  .name{padding-top:2px;margin-top:0}
 }
 @media(min-width:580px) and (orientation:portrait){
@@ -102,7 +102,7 @@ button:active:not(:disabled,.square,.slot){filter:brightness(.88)}
  @media(max-height:595px){#window{width:min(100%,calc(100svh - 290px))}}
 }
 @media(orientation:landscape) and (min-width:650px) and (max-height:360px){
- #players .portrait{display:none}
+ #players .portrait{width:24px}
 }
 #saveAlert{bottom:auto;top:0;cursor:pointer;padding-top:max(10px,env(safe-area-inset-top))}
 /* More room for fingers while keeping the whole board visible at 1×. */
@@ -133,7 +133,7 @@ button:active:not(:disabled,.square,.slot){filter:brightness(.88)}
 }
 @media(max-height:595px) and (orientation:portrait){
  .name{padding-top:2px}
- #window{width:min(100%,calc(100svh - 269px))}
+ #window{width:min(100%,calc(100svh - 294px))}
 }
 @media(orientation:landscape) and (max-width:950px){.slot .tile{font-size:clamp(22px,3.6vw,30px)}}
 @media(max-width:579px) and (orientation:portrait) and (max-height:700px){
@@ -158,3 +158,18 @@ body:has(#home:not([hidden])){display:grid;place-items:center;padding:12px 0}
 #goHome{font:inherit;width:auto;letter-spacing:inherit;text-shadow:inherit}
 #log:not(:first-child){margin-top:12px}
 .wide small{display:block;font:13px system-ui;margin-top:4px}
+
+#resume small{color:#f5d9a0;margin-top:2px}
+.lineup{display:flex;margin-top:10px;font:14px Georgia}
+.lineup>span{flex:1}
+.lineup .portrait{width:38px;margin-bottom:4px}
+.lineup b{display:block;font-size:18px;margin-top:2px}
+#home:has(#resume:not([hidden])){padding-block:16px}
+#home:has(#resume:not([hidden]))>img{display:none}
+#home:has(#resume:not([hidden])) .metrics{margin:12px 0 4px}
+#home:has(#resume:not([hidden])) h3{margin-top:16px}
+@media(max-height:750px){
+ #home:has(#resume:not([hidden])) .metrics div{padding-block:5px}
+ #home:has(#resume:not([hidden])) .wide{padding-block:7px}
+ #home:has(#resume:not([hidden])) #preferences{margin-top:2px}
+}

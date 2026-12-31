@@ -1,6 +1,10 @@
 # The Tile Club
 A local-first word-board game for two, three or four players. GitHub Pages hosts the static app; matches and private dictionaries stay on the device.
 
+## 1.4.1
+- The app opens on Home. Resume shows the players, scores and next turn. Other unfinished games are available under Tables.
+- All seven seats have portraits, including offline and on small screens.
+
 ## 1.4.0
 - Tap the club title to go home. View total points, best score, match history, league standings and saved tables. Practice is excluded from match statistics.
 - At the end of a game, choose Next game to change the format or rivals, Rematch to keep the lineup, or Exit to home. Game options reopens these choices from the finished board.
