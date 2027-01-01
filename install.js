@@ -83,7 +83,7 @@ async function reviewTransfer(file){
   })
  }catch{if($('transferError'))$('transferError').textContent='Choose a valid Tile Club JSON backup. No changes made.'}
 }
-const release=170
+const release=171
 let registration,installPrompt,reloading=false
 async function liveRelease(){
    const response=await fetch('index.html?check='+Date.now(),{cache:'no-store'})
@@ -126,7 +126,7 @@ async function prepareOffline(){
 }
 function appPanel(){
  const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone
- show('The Tile Club','<p>'+member.finish+' · Version 1.7.0 · '+delaySeconds()+'s per opponent</p><div id=offlineState role=status></div><button class=wide id=updateApp></button>'+
+ show('The Tile Club','<p>'+member.finish+' · Version 1.7.1 · '+delaySeconds()+'s per opponent</p><div id=offlineState role=status></div><button class=wide id=updateApp></button>'+
  (installed?'':installPrompt?'<button id=installNow class="primary wide">Install app</button>':'<p>On iPhone or iPad, open this page in Safari, tap Share, then Add to Home Screen. Open the app once while online.</p>')+
  '<h3>Move your games</h3><p>Save your scorebook, boards, racks, draft tiles and settings. Restore the file inside the installed app. Import your private dictionary separately.</p>'+
  '<button class="primary wide" id=fullExport>Save full backup</button><button class=wide id=fullImport>Restore backup</button><input hidden type=file id=transferFile accept=".json,application/json"><p id=transferError role=status></p>')

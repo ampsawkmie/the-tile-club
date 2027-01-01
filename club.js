@@ -97,12 +97,12 @@ function championships(rows){
  return [...seasons].reverse().map(([key,games])=>{
   const players=new Map()
   for(const game of games){
-   const best=Math.max(...game.scores),shared=game.scores.filter(v=>v===best).length>1
+   const winners=winnersOf(game),shared=winners.length>1
    game.names.forEach((name,i)=>{
     if(!players.has(name))players.set(name,{name,played:0,wins:0,points:0})
     const p=players.get(name)
     p.played++
-    if(game.scores[i]===best){p.points+=shared?1:3;if(!shared)p.wins++}
+    if(winners.includes(name)){p.points+=shared?1:3;if(!shared)p.wins++}
    })
   }
   const ranking=[...players.values()].sort((a,b)=>b.points-a.points||b.wins-a.wins)
@@ -128,7 +128,7 @@ function badges(rows,data,cups){
  let best=0,run=0,streak=0,bingos=0,wins=0
  for(const r of rows){
   best=Math.max(best,r.scores[0])
-  const won=r.scores[0]>Math.max(...r.scores.slice(1))
+  const won=r.conceded==null&&r.scores[0]>Math.max(...r.scores.slice(1))
   if(won)wins++
   run=won?run+1:0
   streak=Math.max(streak,run)

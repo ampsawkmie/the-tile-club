@@ -7,7 +7,7 @@ function bracket(t){
   const pairs=[]
   for(let i=0;i<seeds.length;i+=2){
    const names=seeds.slice(i,i+2),index=offset+i/2,result=t.results[index]
-   const winner=result?names[Number(result.scores[1]>result.scores[0])]:null
+   const winner=result?names[Number(result.conceded===0||result.scores[1]>result.scores[0])]:null
    pairs.push({round,index,names,result,winner})
   }
   seeds=pairs.map(p=>p.winner)
@@ -17,7 +17,7 @@ function bracket(t){
 function validDraw(t){
  if(!Array.isArray(t?.draw)||t.draw.length!==8||t.draw[0]!=='AS'||new Set(t.draw).size!==8||
   !t.draw.every(n=>people.includes(n))||!Array.isArray(t.results)||![0,4,6,7].includes(t.results.length))return false
- if(!t.results.every(r=>Array.isArray(r?.scores)&&r.scores.length===2&&r.scores.every(Number.isSafeInteger)&&r.scores[0]!==r.scores[1]))return false
+ if(!t.results.every(r=>Array.isArray(r?.scores)&&r.scores.length===2&&r.scores.every(Number.isSafeInteger)&&(r.conceded===0&&r.id||r.conceded===undefined&&r.scores[0]!==r.scores[1])))return false
  const tree=bracket(t),next=stages.indexOf(t.results.length)
  if(next>=0&&tree[next][0].names[0]!=='AS')return false
  return tree.flat().every(p=>!p.result||(p.names.includes('AS')?typeof p.result.id==='string'&&/^[a-zA-Z0-9-]{1,90}$/.test(p.result.id):!p.result.id))
@@ -26,8 +26,8 @@ function validGrandGame(s){
  if(!validDraw(s.grand)||!Number.isInteger(s.stage)||!rounds[s.stage]||s.names?.length!==2)return false
  const pair=bracket(s.grand)[s.stage][0]
  if(pair.names[0]!=='AS'||s.names[0]!=='AS'||pair.names[1]!==s.names[1])return false
- if(!s.end||s.scores[0]===s.scores[1])return s.grand.results.length===pair.index
- return pair.result?.id===s.matchId&&pair.result.scores.every((v,i)=>s.scores[i]===v)&&
+ if(!s.end||(s.conceded==null&&s.scores[0]===s.scores[1]))return s.grand.results.length===pair.index
+ return pair.result?.id===s.matchId&&pair.result.conceded===s.conceded&&pair.result.scores.every((v,i)=>s.scores[i]===v)&&
   s.grand.results.length===(pair.winner==='AS'&&s.stage<2?stages[s.stage+1]:7)
 }
 function simulatePair(names){
@@ -46,11 +46,11 @@ function simulatePair(names){
 }
 function settleGrand(s){
  const t=s.grand
- if(!t||!s.end||s.scores[0]===s.scores[1]||t.results.length!==stages[s.stage])return
+ if(!t||!s.end||(s.conceded==null&&s.scores[0]===s.scores[1])||t.results.length!==stages[s.stage])return
  for(let round=s.stage;round<3;round++){
   const pairs=bracket(t)[round]
-  for(const pair of pairs)t.results.push(pair.names.includes('AS')?{scores:s.scores.slice(),id:s.matchId}:simulatePair(pair.names))
-  if(s.scores[0]>s.scores[1])break
+  for(const pair of pairs)t.results.push(pair.names.includes('AS')?{scores:s.scores.slice(),id:s.matchId,conceded:s.conceded}:simulatePair(pair.names))
+  if(s.conceded==null&&s.scores[0]>s.scores[1])break
  }
 }
 function startRound(t){
@@ -61,7 +61,7 @@ function startRound(t){
  openGame('grand',s)
 }
 function titlesWon(){
- return collect().filter(r=>r.stage===2&&r.scores[0]>r.scores[1])
+ return collect().filter(r=>r.stage===2&&r.conceded==null&&r.scores[0]>r.scores[1])
 }
 function grandHome(){
  const s=loadGame('grand')

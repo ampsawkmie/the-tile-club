@@ -11,7 +11,7 @@ const voices={
 function welcomeLine(name,rows){
  const games=rows.filter(r=>r.names.includes(name))
  if(!games.length)return voices[name][0]
- const margins=games.map(r=>r.scores[0]-r.scores[r.names.indexOf(name)])
+ const margins=games.map(r=>r.conceded===0?-Infinity:r.scores[0]-r.scores[r.names.indexOf(name)])
  let run=0
  while(margins[run]>0)run++
  if(run>=2)return run+' wins against me in a row. '+['','May I try to break the spell?','I’ve been taking notes.','Time for a new angle!','Let’s see what the bag holds.','Quite a run!','My turn?','A new game begins.'][people.indexOf(name)]

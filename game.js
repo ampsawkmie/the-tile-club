@@ -19,6 +19,7 @@ function decodeGame(text,key){
   const s=expandTable(JSON.parse(text||'null'))
   const letters=a=>Array.isArray(a)&&a.every(l=>typeof l==='string'&&/^[a-zA-Z?]?$/.test(l))
   if(!s||!letters(s.grid)||s.grid.length!==225||!letters(s.hand)||s.hand.length!==7||!letters(s.pile)||!s.draft)return null
+  if(s.conceded!==undefined&&(!s.end||!s.finished||!s.scores||!Number.isInteger(s.conceded)||s.conceded<0||s.conceded>=(s.shared?s.scores.length:1)))return null
   if(key==='shared'?!validShared(s):s.shared!==undefined)return null
   if(key==='grand'?!validGrandGame(s):s.grand!==undefined||s.stage!==undefined)return null
   if(key!=='walnut2'){
@@ -334,7 +335,7 @@ function menu(){
  bookButton('Practice board',practice)
  if($('home').hidden&&g.scores){
   bookButton('Scorecard',results)
-  if(!blocked())bookButton('Pass turn',pass)
+  if(!blocked()){bookButton('Pass turn',pass);bookButton('Give up',giveUp)}
  }
  bookButton('Home',home)
 }
@@ -371,10 +372,10 @@ $('settings').onclick=function settings(){
   modal.lastChild.className='wide'
  }
 }
-const rulesHelp=()=>show('Club rules','<p>Tap the table name to switch games. Pass ends your turn without changing your rack. Tap the scores for the move history. Practice lets you play successive turns alone.</p><p>Drag a tile or tap it and then a square. Drag within your rack to slide a letter into place, even during computer turns. You can also tap a letter and then its destination. Tap a draft tile to return it. Tap 1× to zoom around your last square. Swipe to pan or hold a dragged tile near an edge to scroll. Tap 2× for the full board. A blank scores zero.</p><p>The centre star doubles the opening word. Cover it on your first play on an empty board. Later words must connect. The preview shows potential points. Only confirmation checks the club list. If any new word fails, all tiles return, the turn ends and you score zero. Your existing points stay intact.</p>'+labels.map((l,i)=>'<p><span class=diamond style="--c:'+colors[i]+'"></span> '+codes[i]+' · '+l+'</p>').join('')+'<p>Bonuses apply to fresh tiles only. Playing seven tiles adds 50 points after all words and multipliers.</p><p>Play ends when a rack empties with no tiles left to draw, or after two rounds of passes or exchanges. Rack values are deducted. A player who goes out receives the deductions.</p><p>'+clean(listName())+' · '+dictionary.size.toLocaleString()+' entries. '+(usingEnable?'ENABLE is an older North American word list.':privateList?.active?'Your imported list is active.':'Club English is based on SCOWL with British and Indian English additions. Tournament lists may differ.')+'  <a href="credits.txt" target="_blank">Word list credits</a></p>')
+const rulesHelp=()=>show('Club rules','<p>Tap the table name to switch games. Pass ends your turn without changing your rack. On your turn, tap the scores and choose Give up to end the match. The highest-scoring remaining player wins. Equal leaders share first place. Board scores stay unchanged. Tap the scores for the move history. Practice lets you play successive turns alone.</p><p>Drag a tile or tap it and then a square. Drag within your rack to slide a letter into place, even during computer turns. You can also tap a letter and then its destination. Tap a draft tile to return it. Tap 1× to zoom around your last square. Swipe to pan or hold a dragged tile near an edge to scroll. Tap 2× for the full board. A blank scores zero.</p><p>The centre star doubles the opening word. Cover it on your first play on an empty board. Later words must connect. The preview shows potential points. Only confirmation checks the club list. If any new word fails, all tiles return, the turn ends and you score zero. Your existing points stay intact.</p>'+labels.map((l,i)=>'<p><span class=diamond style="--c:'+colors[i]+'"></span> '+codes[i]+' · '+l+'</p>').join('')+'<p>Bonuses apply to fresh tiles only. Playing seven tiles adds 50 points after all words and multipliers.</p><p>Play ends when a rack empties with no tiles left to draw, or after two rounds of passes or exchanges. Rack values are deducted. A player who goes out receives the deductions.</p><p>'+clean(listName())+' · '+dictionary.size.toLocaleString()+' entries. '+(usingEnable?'ENABLE is an older North American word list.':privateList?.active?'Your imported list is active.':'Club English is based on SCOWL with British and Indian English additions. Tournament lists may differ.')+'  <a href="credits.txt" target="_blank">Word list credits</a></p>')
 function results(){
- let best=Math.max(...g.scores),top=(g.names||people).filter((_,i)=>g.scores[i]===best).map(id=>clean(displayName(id,g)))
- show(g.end?(top.length>1?'Tie · '+top.join(' & '):top[0]+' wins'):'Scorecard',(g.end?ceremony():'')+'<p>'+g.scores.map((s,i)=>clean(displayName((g.names||people)[i],g))+' '+s).join(' · ')+'</p>'+(g.end&&!g.shared?matchHonours(g):'')+'<div id=log>'+g.log.slice().reverse().map(line=>clean(logText(line,g))).join('<br>')+'</div>')
+ let top=winnersOf(g).map(id=>clean(displayName(id,g)))
+ show(g.end?(top.length>1?'Tie · '+top.join(' & '):top[0]+' wins'):'Scorecard',(g.end?(concession(g)||ceremony()):'')+'<p>'+g.scores.map((s,i)=>clean(displayName((g.names||people)[i],g))+' '+s).join(' · ')+'</p>'+(g.end&&!g.shared?matchHonours(g):'')+'<div id=log>'+g.log.slice().reverse().map(line=>clean(logText(line,g))).join('<br>')+'</div>')
  if(g.end){
   if(g.grand){
    const next=stages.indexOf(g.grand.results.length)
@@ -392,6 +393,7 @@ function results(){
  if(g.shared)bookButton('Pass & Play history',sharedHistory)
  else bookButton('Scorebook',()=>book())
  if(!g.end)action('Choose a table',menu)
+ if(!blocked())bookButton('Give up',giveUp)
 }
 function commitTurn(tiles,swap){
  const previous=g.scores.slice(),seat=g.turn
@@ -423,6 +425,29 @@ function think(){
  bot.postMessage({grid:g.grid,hand:g.others[g.turn-1],options:{style,level:levels[style],bag:g.pile.length,players:g.scores.length,lead}})
  }catch{fail()}
  },delaySeconds()*1000)
+}
+function giveUp(){
+ if(!g.scores||blocked())return
+ const match=g,seat=g.turn
+ const leaders=winnersOf({...g,conceded:seat})
+ const names=leaders.map(id=>clean(displayName(id,g))).join(' & ')
+ const who=g.shared?clean(displayName(g.names[seat],g)):'You'
+ const outcome=leaders.length===1?' wins':' share first place'
+ let extra=g.grand?' You will leave the championship.':''
+ if(!g.grand&&!g.shared){
+  const cup=championships(collect()).find(c=>c.key===seasonKey(new Date()))
+  extra=cup?.games.length===cupLength?' This month’s Club Cup is complete.':leaders.length===1?' The winner gets 3 Club Cup points.':' Each leader gets 1 Club Cup point.'
+ }
+ show('Give up this game?','<p>'+who+' will forfeit. <strong>'+names+outcome+'.</strong>'+extra+'</p><p>Scores stay as played. Unplayed tiles won’t count. This ends the game immediately.</p>')
+ action('Keep playing',()=>{})
+ bookButton('Give up',()=>{
+  if(g!==match||g.turn!==seat||blocked())return
+  recall();quiet()
+  g.conceded=seat
+  g.last=(g.names||people)[seat]+' gave up'
+  g.finished=Date.now();g.end=true;g.turn=0
+  settleGrand(g);render();results()
+ })
 }
 function pass(){
  if(blocked())return

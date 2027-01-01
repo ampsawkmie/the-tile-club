@@ -145,7 +145,7 @@ function highlights(rows){
    for(const k of added)grid[k]=tiles[k]
   }
   const second=Math.max(...r.scores.slice(1)),margin=r.scores[0]-second
-  if(margin>0){
+  if(r.conceded==null&&margin>0){
    keep('Closest victory',-margin,r.scores[0]+' to '+second,r)
    if(deficit)keep('Biggest comeback',deficit,'Won from '+deficit+' behind',r)
   }
@@ -162,11 +162,11 @@ function rivalries(id){
  const rows=collect()
  id=id||rows[0]?.names[1]||people[1]
  const games=rows.filter(r=>r.names.includes(id))
- const margins=games.map(r=>r.scores[0]-r.scores[r.names.indexOf(id)])
+ const margins=games.map(r=>r.conceded===0?-Infinity:r.scores[0]-r.scores[r.names.indexOf(id)])
  const won=margins.filter(v=>v>0).length,lost=margins.filter(v=>v<0).length
  show('Rivalries','<div class=rivalGrid>'+people.slice(1).map(n=>'<button data-rival="'+n+'" aria-pressed="'+(n===id)+'">'+portrait(n)+n+'</button>').join('')+'</div>'+
   '<h3>'+clean(member.name)+' vs '+id+'</h3><div class=metrics>'+[[won,'Won'],[games.length-won-lost,'Tied'],[lost,'Lost']].map(([n,l])=>'<div><strong>'+n+'</strong><small>'+l+'</small></div>').join('')+'</div>'+
-  (games.length?'<p>Last five, newest first · '+margins.slice(0,5).map(v=>v===0?'Tie':v>0?'W +'+v:'L '+v).join(' · ')+'</p><p>Each result compares your final scores, including multiplayer tables.</p>':'<p>You haven’t played '+id+' yet.</p>'))
+  (games.length?'<p>Last five, newest first · '+margins.slice(0,5).map(v=>v===-Infinity?'L (forfeit)':v===0?'Tie':v>0?'W +'+v:'L '+v).join(' · ')+'</p><p>Forfeits count as losses. Other results compare final scores, including multiplayer tables.</p>':'<p>You haven’t played '+id+' yet.</p>'))
  modal.querySelectorAll('[data-rival]').forEach(b=>b.onclick=()=>rivalries(b.dataset.rival))
  for(const r of games.slice(0,5))bookButton(stamp(r)+' · '+r.scores[0]+' to '+r.scores[r.names.indexOf(id)],()=>card(r,()=>rivalries(id)))
  bookButton('Personal records',records)
@@ -184,11 +184,11 @@ function gazette(week=weekStart(new Date())){
  const best=highlights(rows),lead=best['Closest victory']?.game||rows[0]
  let story='<p>No results yet this week. Finish a club match to make the front page.</p>'
  if(lead){
-  const top=Math.max(...lead.scores),winners=lead.names.filter((_,i)=>lead.scores[i]===top)
+  const top=Math.max(...lead.scores),winners=winnersOf(lead)
   const names=winners.map(n=>clean(displayName(n))).join(' and ')
   const margin=top-[...lead.scores].sort((a,b)=>b-a)[1]
-  const headline=margin===0?names+' tie at '+top:margin<=10?names+' edges ahead by '+margin: names+' wins with '+top
-  const wins=rows.filter(r=>r.scores[0]>Math.max(...r.scores.slice(1))).length
+  const headline=lead.conceded!=null?names+(winners.length>1?' tie':' wins')+' by forfeit':margin===0?names+' tie at '+top:margin<=10?names+' edges ahead by '+margin: names+' wins with '+top
+  const wins=rows.filter(r=>r.conceded==null&&r.scores[0]>Math.max(...r.scores.slice(1))).length
   const bingos=rows.flatMap(turns).filter(m=>!m.seat&&m.bingo).length
   story='<h3>'+headline+'</h3><p>'+lead.names.map((n,i)=>clean(displayName(n))+' '+lead.scores[i]).join(' · ')+'</p>'+
    '<button class=link id=leadStory>Read the scorecard ›</button><h4>This week at the tables</h4><p>'+rows.length+' played · '+wins+' won · '+bingos+' bingos</p>'
